@@ -16,13 +16,13 @@ interface NavItem {
 }
 
 const desktopLinkClass = (isActive: boolean) =>
-  `w-36 flex justify-center gap-2 px-2 py-2 rounded-[0.25rem] hover:bg-slate-100 hover:text-black dark:text-white dark:hover:bg-blue-700 ${
-    isActive ? "text-black bg-slate-100 dark:bg-blue-700" : "text-slate-500"
+  `w-36 flex justify-center gap-2 px-2 py-2 rounded-[0.25rem] hover:bg-slate-100 hover:text-black dark:text-white dark:hover:bg-slate-800 ${
+    isActive ? "text-black bg-slate-100 dark:bg-slate-800" : "text-slate-500"
   }`;
 
 const mobileLinkClass = (isActive: boolean) =>
-  `flex gap-2 px-2 py-2 rounded-md hover:bg-slate-100 hover:text-black dark:text-white dark:hover:bg-blue-700 ${
-    isActive ? "text-black bg-slate-100 dark:bg-blue-700" : "text-slate-500"
+  `flex gap-2 px-2 py-2 rounded-md hover:bg-slate-100 hover:text-black dark:text-white dark:hover:bg-slate-800 ${
+    isActive ? "text-black bg-slate-100 dark:bg-slate-800" : "text-slate-500"
   }`;
 
 function HomeIcon() {
@@ -109,7 +109,7 @@ export default function NavBar() {
   const menuClose = () => setMenuToggle(false);
 
   return (
-    <section className="w-full h-16 shadow-[0_8px_25px_rgba(0,0,0,0.25)] bg-white px-3 flex justify-between items-center rounded-2xl lg:col-start-1 lg:col-end-4 lg:row-start-1 lg:row-end-2 dark:bg-blue-950">
+    <section className="w-full h-16 shadow-[0_8px_25px_rgba(0,0,0,0.25)] bg-white px-3 flex justify-between items-center rounded-2xl lg:col-start-1 lg:col-end-4 lg:row-start-1 lg:row-end-2 dark:bg-slate-900">
       <ul className="hidden lg:flex lg:justify-center lg:gap-1">
         {NAV_ITEMS.map((item) => {
           const isActive = pathname === item.href;
@@ -149,7 +149,7 @@ export default function NavBar() {
       />
 
       <section
-        className={`fixed top-0 right-0 w-72 min-h-screen z-50 bg-white dark:bg-blue-950 duration-500 transform ease-in-out px-5 lg:hidden ${
+        className={`fixed top-0 right-0 w-72 min-h-screen z-50 bg-white dark:bg-slate-900 duration-500 transform ease-in-out px-5 lg:hidden ${
           menuToggle ? "translate-x-0" : "translate-x-full"
         }`}
       >

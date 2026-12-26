@@ -77,7 +77,7 @@ export default function Faq() {
           return (
             <section
               key={i}
-              className="rounded-xl border border-slate-100 bg-white dark:bg-blue-950 dark:border-blue-900 overflow-hidden"
+              className="rounded-xl border border-slate-100 bg-white dark:bg-slate-900 dark:border-slate-700 overflow-hidden"
             >
               <button
                 onClick={() => toggle(i)}
@@ -86,7 +86,7 @@ export default function Faq() {
                 aria-controls={`acc-panel-${i}`}
                 id={`acc-btn-${i}`}
                 data-acc-btn
-                className="w-full flex items-center justify-between px-5 py-4 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-700"
+                className="w-full flex items-center justify-between px-5 py-4 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-600"
               >
                 <section className="flex items-center gap-4">
                   <Image className="w-7 h-auto" src={it.icon} alt="icon" />

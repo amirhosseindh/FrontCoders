@@ -73,7 +73,7 @@ export default function HomeContent() {
   return (
     <>
       {/* recently projects */}
-      <section className="w-full h-full shadow-[0_8px_25px_rgba(0,0,0,0.25)] bg-white rounded-2xl p-6 lg:col-start-2 lg:col-end-4 lg:row-start-2 lg:row-end-3 dark:bg-blue-950 dark:text-white">
+      <section className="w-full h-full shadow-[0_8px_25px_rgba(0,0,0,0.25)] bg-white rounded-2xl p-6 lg:col-start-2 lg:col-end-4 lg:row-start-2 lg:row-end-3 dark:bg-slate-900 dark:text-white">
         <h3 className="text-2xl font-semibold">پروژه های اخیر</h3>
 
         <section className="w-full mt-6 relative flex flex-col items-center">
@@ -94,7 +94,7 @@ export default function HomeContent() {
               type="button"
               onClick={next}
               aria-label="اسلاید بعدی"
-              className="bg-white/80 p-2 rounded-full shadow dark:bg-blue-700 pointer-events-auto"
+              className="bg-white/80 p-2 rounded-full shadow dark:bg-slate-800 pointer-events-auto"
             >
               <svg className="w-6 h-6" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24">
                 <path stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="m9 5 7 7-7 7" />
@@ -104,7 +104,7 @@ export default function HomeContent() {
               type="button"
               onClick={prev}
               aria-label="اسلاید قبلی"
-              className="bg-white/80 p-2 rounded-full shadow dark:bg-blue-700 pointer-events-auto"
+              className="bg-white/80 p-2 rounded-full shadow dark:bg-slate-800 pointer-events-auto"
             >
               <svg className="w-6 h-6" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24">
                 <path stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="m15 19-7-7 7-7" />
@@ -115,7 +115,7 @@ export default function HomeContent() {
       </section>
 
       {/* skills */}
-      <section className="w-full h-full shadow-[0_8px_25px_rgba(0,0,0,0.25)] bg-white rounded-2xl p-6 lg:col-start-2 lg:col-end-4 lg:row-start-3 lg:row-end-4 dark:bg-blue-950 dark:text-white">
+      <section className="w-full h-full shadow-[0_8px_25px_rgba(0,0,0,0.25)] bg-white rounded-2xl p-6 lg:col-start-2 lg:col-end-4 lg:row-start-3 lg:row-end-4 dark:bg-slate-900 dark:text-white">
         <h3 className="text-2xl font-semibold">تکنولوژی ها</h3>
 
         <section className="flex flex-wrap justify-center items-center mt-4 gap-4">
@@ -138,7 +138,7 @@ export default function HomeContent() {
       </section>
 
       {/* services */}
-      <section className="w-full h-full shadow-[0_8px_25px_rgba(0,0,0,0.25)] bg-white rounded-2xl p-6 lg:col-start-1 lg:col-end-4 lg:row-start-4 lg:row-end-5 dark:bg-blue-950 dark:text-white">
+      <section className="w-full h-full shadow-[0_8px_25px_rgba(0,0,0,0.25)] bg-white rounded-2xl p-6 lg:col-start-1 lg:col-end-4 lg:row-start-4 lg:row-end-5 dark:bg-slate-900 dark:text-white">
         <section className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-2xl font-semibold">خدمات ما</h3>
           <Link
@@ -165,7 +165,7 @@ export default function HomeContent() {
           {SERVICES.map((service) => (
             <section
               key={service.label}
-              className="flex flex-col items-center w-full rounded-xl bg-slate-100 dark:bg-blue-700 p-4 md:w-[48%] lg:w-[23%]"
+              className="flex flex-col items-center w-full rounded-xl bg-slate-100 dark:bg-slate-800 p-4 md:w-[48%] lg:w-[23%]"
             >
               <section className="w-full h-52 rounded-lg bg-white p-6">
                 <Image

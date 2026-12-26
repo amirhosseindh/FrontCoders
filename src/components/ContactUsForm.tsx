@@ -27,7 +27,7 @@ const INITIAL_FORM: ContactFormData = {
 };
 
 const inputClassName =
-  "w-full p-3 rounded-md border outline-none dark:bg-blue-950 dark:border-none";
+  "w-full p-3 rounded-md border outline-none dark:bg-slate-900 dark:border-none";
 
 export default function ContactUsForm() {
   const [formData, setFormData] = useState<ContactFormData>(INITIAL_FORM);
@@ -86,6 +86,11 @@ export default function ContactUsForm() {
           subject: formData.subject,
           budget: formData.budget,
           message: formData.message,
+          // aliases for templates that use different variable names
+          from_name: formData.name,
+          from_email: formData.email,
+          reply_to: formData.email,
+          to_name: "FrontEndCoders",
         },
         { publicKey }
       );
@@ -95,10 +100,24 @@ export default function ContactUsForm() {
         message: "پیام شما با موفقیت ارسال شد!",
       });
       setFormData(INITIAL_FORM);
-    } catch {
+    } catch (err) {
+      // Show the real EmailJS error so the cause is obvious
+      // (wrong Service/Template/PublicKey, unverified service, domain restriction, quota, ...)
+      let detail = "ارسال پیام با خطا مواجه شد. دوباره امتحان کنید.";
+      if (err && typeof err === "object") {
+        const e = err as { text?: string; message?: string; status?: number };
+        const raw = e.text || e.message || "";
+        if (raw) {
+          detail =
+            "ارسال پیام ناموفق بود. لطفاً کنسول مرورگر (F12) را باز کنید؛ جزئیات خطای EmailJS همان‌جا چاپ شده است." +
+            (e.status ? ` (کد ${e.status})` : "") +
+            (raw ? `: ${raw}` : "");
+        }
+        console.error("EmailJS send failed:", err);
+      }
       setStatus({
         type: "error",
-        message: "ارسال پیام با خطا مواجه شد. دوباره امتحان کنید.",
+        message: detail,
       });
     } finally {
       setIsSending(false);
@@ -106,7 +125,7 @@ export default function ContactUsForm() {
   };
 
   return (
-    <section className="w-full h-full flex flex-col gap-6 shadow-[0_8px_25px_rgba(0,0,0,0.25)] bg-white p-6 rounded-2xl lg:col-start-2 lg:col-end-4 lg:row-start-2 lg:row-end-5 dark:bg-blue-950 dark:text-white">
+    <section className="w-full h-full flex flex-col gap-6 shadow-[0_8px_25px_rgba(0,0,0,0.25)] bg-white p-6 rounded-2xl lg:col-start-2 lg:col-end-4 lg:row-start-2 lg:row-end-5 dark:bg-slate-900 dark:text-white">
       <h3 className="text-3xl font-semibold">تماس با ما</h3>
       <p className="text-justify text-slate-500 dark:text-slate-300">
         تیم ما اماده ی همکاری و اجرای پروژه های شما در زمینه های طراحی سایت و
@@ -114,7 +133,7 @@ export default function ContactUsForm() {
         ایده های خود روی کمک ما حساب کنید.
       </p>
 
-      <section className="bg-slate-100 rounded-lg p-6 dark:bg-blue-700">
+      <section className="bg-slate-100 rounded-lg p-6 dark:bg-slate-800">
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           <div>
             <label htmlFor="contact-name" className="block mb-1 text-sm font-medium">
@@ -168,7 +187,7 @@ export default function ContactUsForm() {
             <select
               id="contact-budget"
               name="budget"
-              className="w-full bg-white cursor-pointer p-3 rounded-md border outline-none dark:bg-blue-950 dark:border-none"
+              className="w-full bg-white cursor-pointer p-3 rounded-md border outline-none dark:bg-slate-900 dark:border-none"
               value={formData.budget}
               onChange={handleChange}
             >
@@ -187,7 +206,7 @@ export default function ContactUsForm() {
             <textarea
               id="contact-message"
               name="message"
-              className="w-full p-3 rounded-md border h-32 resize-none outline-none dark:bg-blue-950 dark:border-none"
+              className="w-full p-3 rounded-md border h-32 resize-none outline-none dark:bg-slate-900 dark:border-none"
               value={formData.message}
               onChange={handleChange}
             />
@@ -206,7 +225,7 @@ export default function ContactUsForm() {
           <button
             type="submit"
             disabled={isSending}
-            className="w-full bg-blue-700 text-white p-3 rounded-lg hover:bg-blue-800 transition disabled:opacity-60 dark:bg-blue-950 dark:hover:bg-[rgba(23,37,84,0.8)]"
+            className="w-full bg-teal-700 text-white p-3 rounded-lg hover:bg-teal-800 transition disabled:opacity-60 dark:bg-slate-900 dark:hover:bg-slate-800/80"
           >
             {isSending ? "در حال ارسال..." : "ارسال فرم"}
           </button>

@@ -26,7 +26,7 @@ export default function SideBar() {
   };
 
   return (
-    <section className="w-full h-full shadow-[0_8px_25px_rgba(0,0,0,0.25)] bg-white rounded-2xl p-6 lg:col-start-1 lg:col-end-2 lg:row-start-2 lg:row-end-4 dark:bg-blue-950 dark:text-white">
+    <section className="w-full h-full shadow-[0_8px_25px_rgba(0,0,0,0.25)] bg-white rounded-2xl p-6 lg:col-start-1 lg:col-end-2 lg:row-start-2 lg:row-end-4 dark:bg-slate-900 dark:text-white">
       <section className="w-full h-64 mx-auto mb-4 bg-slate-100 dark:bg-transparent rounded-lg flex justify-center items-center">
         <Image
           className="w-3/4 max-w-[400px] object-cover h-auto"
@@ -48,7 +48,7 @@ export default function SideBar() {
       </p>
 
       <section className="flex gap-4">
-        <div className="w-[50%] max-w-40 bg-blue-700 hover:bg-blue-800 transition rounded-lg text-white text-lg">
+        <div className="w-[50%] max-w-40 bg-teal-700 hover:bg-teal-800 transition rounded-lg text-white text-lg">
           <Link
             href="/contactus"
             className="flex justify-center items-center gap-2 px-5 py-4"
@@ -59,7 +59,7 @@ export default function SideBar() {
         </div>
         <button
           type="button"
-          className="w-[50%] max-w-40 border border-slate-100 rounded-lg text-lg flex justify-center items-center gap-2 px-5 py-4 hover:bg-slate-100 dark:border-blue-900 dark:hover:bg-blue-700"
+          className="w-[50%] max-w-40 border border-slate-100 rounded-lg text-lg flex justify-center items-center gap-2 px-5 py-4 hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
           onClick={copyHandler}
         >
           <svg

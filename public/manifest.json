@@ -4,8 +4,8 @@
   "description": "تیم FrontEndCoders — طراحی سایت، UI/UX، سئو و طراحی لوگو",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#172554",
-  "theme_color": "#114ec1",
+  "background_color": "#0f172a",
+  "theme_color": "#0f766e",
   "lang": "fa",
   "dir": "rtl",
   "icons": [

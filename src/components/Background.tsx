@@ -8,9 +8,9 @@ export default function MouseGradient() {
   const current = useRef({ x: 50, y: 50 });
   const rAF = useRef<number | null>(null);
 
-  const c1 = "#114ec1";
-  const c2 = "#8645a1";
-  const c3 = "#cd408f";
+  const c1 = "#0f766e";
+  const c2 = "#0891b2";
+  const c3 = "#2563eb";
   const smooth = 0.12;
 
   useEffect(() => {

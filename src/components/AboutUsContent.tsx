@@ -1,6 +1,6 @@
 export default function AboutUsContent() {
   return (
-    <section className="w-full h-full flex flex-col gap-6 shadow-[0_8px_25px_rgba(0,0,0,0.25)] bg-white p-6 rounded-2xl lg:col-start-2 lg:col-end-4 lg:row-start-2 lg:row-end-4 dark:bg-blue-950 dark:text-white">
+    <section className="w-full h-full flex flex-col gap-6 shadow-[0_8px_25px_rgba(0,0,0,0.25)] bg-white p-6 rounded-2xl lg:col-start-2 lg:col-end-4 lg:row-start-2 lg:row-end-4 dark:bg-slate-900 dark:text-white">
       <h3 className="text-3xl font-semibold">درباره ما</h3>
 
       <section className="flex flex-col gap-6 md:flex-row">
