@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { Analytics } from "@vercel/analytics/react";
 
 import "./globals.css";
 import Background from "@/components/Background";
@@ -31,6 +32,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             {children}
           </section>
         </section>
+        <Analytics />
       </body>
     </html>
   );
