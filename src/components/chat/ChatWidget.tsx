@@ -212,6 +212,40 @@ export default function ChatWidget() {
   const turnstileBoxRef = useRef<HTMLDivElement>(null);
   const turnstileWidgetIdRef = useRef<string | null>(null);
   const turnstileTokenRef = useRef<string | null>(null);
+  const turnstileExpiryRef = useRef<number | null>(null);
+  const turnstileTimerRef = useRef<number | null>(null);
+
+  const clearTurnstileTimer = () => {
+    if (turnstileTimerRef.current !== null) {
+      window.clearTimeout(turnstileTimerRef.current);
+      turnstileTimerRef.current = null;
+    }
+    turnstileExpiryRef.current = null;
+  };
+
+  const scheduleTurnstileRefresh = () => {
+    clearTurnstileTimer();
+    // توکن Turnstile حدود ۵ دقیقه عمر دارد؛ زودتر (۴ دقیقه) تازه‌اش می‌کنیم
+    turnstileExpiryRef.current = Date.now() + 4 * 60 * 1000;
+    turnstileTimerRef.current = window.setTimeout(() => {
+      turnstileTokenRef.current = null;
+      setTurnstileToken(null);
+      if (window.turnstile && turnstileWidgetIdRef.current) {
+        window.turnstile.reset(turnstileWidgetIdRef.current);
+        window.turnstile.execute(turnstileWidgetIdRef.current);
+      }
+    }, 4 * 60 * 1000);
+  };
+
+  const refreshTurnstile = () => {
+    turnstileTokenRef.current = null;
+    setTurnstileToken(null);
+    clearTurnstileTimer();
+    if (window.turnstile && turnstileWidgetIdRef.current) {
+      window.turnstile.reset(turnstileWidgetIdRef.current);
+      window.turnstile.execute(turnstileWidgetIdRef.current);
+    }
+  };
 
   const { messages, sendMessage, status, error, stop, setMessages } = useChat({
     messages: loadStoredMessages(),
@@ -222,9 +256,12 @@ export default function ChatWidget() {
         // توکن یک‌بارمصرف است؛ همین‌جا پاکش می‌کنیم تا درخواست بعدی
         // مجبور شود توکن تازه بگیرد، ولی توکن فعلی در همین بدنه می‌ماند.
         turnstileTokenRef.current = null;
+        clearTurnstileTimer();
         setTurnstileToken(null);
         if (window.turnstile && turnstileWidgetIdRef.current) {
           window.turnstile.reset(turnstileWidgetIdRef.current);
+          // بلافاصله verify تازه برای پیام بعدی بگیر تا گیر نکند
+          window.turnstile.execute(turnstileWidgetIdRef.current);
         }
         return {
           body: {
@@ -256,22 +293,36 @@ export default function ChatWidget() {
       turnstileWidgetIdRef.current = window.turnstile.render(box, {
         sitekey: TURNSTILE_SITE_KEY,
         size: "flexible",
+        execution: "execute",
         callback: (token: string) => {
           turnstileTokenRef.current = token;
           setTurnstileToken(token);
           setTurnstileError(false);
+          scheduleTurnstileRefresh();
         },
         "error-callback": () => {
           turnstileTokenRef.current = null;
           setTurnstileToken(null);
           setTurnstileError(true);
+          // یک بار خودکار دوباره تلاش کن
+          if (turnstileWidgetIdRef.current) {
+            window.turnstile?.reset(turnstileWidgetIdRef.current);
+            window.turnstile?.execute(turnstileWidgetIdRef.current);
+          }
         },
         "expired-callback": () => {
           turnstileTokenRef.current = null;
           setTurnstileToken(null);
-          setTurnstileError(true);
+          setTurnstileError(false);
+          // توکن منقضی/رفرش شده → خودکار verify تازه بگیر
+          if (turnstileWidgetIdRef.current) {
+            window.turnstile?.reset(turnstileWidgetIdRef.current);
+            window.turnstile?.execute(turnstileWidgetIdRef.current);
+          }
         },
       });
+      // با execution: "execute" باید صریح اجرا شود تا اولین توکن ساخته شود
+      window.turnstile.execute(turnstileWidgetIdRef.current);
     };
 
     if (window.turnstile) {
@@ -362,6 +413,23 @@ export default function ChatWidget() {
       // ignore
     }
   };
+
+  // اگه ارسال ناموفق بود (مثلاً توکن منقضی/سوخته)، خودکار verify تازه بگیر
+  useEffect(() => {
+    if (error && TURNSTILE_SITE_KEY) {
+      refreshTurnstile();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [error]);
+
+  // پاک‌سازی تایمر هنگام unmount
+  useEffect(() => {
+    return () => {
+      if (turnstileTimerRef.current !== null) {
+        window.clearTimeout(turnstileTimerRef.current);
+      }
+    };
+  }, []);
 
   const showSuggestions = messages.length === 0 && !isLoading;
 
