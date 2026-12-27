@@ -9,7 +9,7 @@ import Phone from "@/assets/img/phone.png";
 
 export default function SideBar() {
   const [btnText, setBtnText] = useState<string>("کپی ایمیل");
-  const Email = "my.FrontEndCoders@gmail.com";
+  const Email = "my.frontcoders@gmail.com";
 
   const copyHandler = async () => {
     try {
@@ -35,7 +35,7 @@ export default function SideBar() {
         />
       </section>
 
-      <h2 className="text-2xl font-semibold">تیم FrontEndCoders 👋🏻</h2>
+      <h2 className="text-2xl font-semibold">تیم FrontCoders 👋🏻</h2>
       <p className="text-slate-500 text-justify mt-4 mb-10 leading-7 dark:text-slate-300">
         تیم ما با اشتیاق و تخصص در زمینه طراحی و توسعه وب، تولید محتوا، طراحی
         گرافیک و دیجیتال مارکتینگ فعالیت می‌کند. ما به دنبال ارائه راه‌حل‌های

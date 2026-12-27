@@ -163,7 +163,7 @@ export default function NavBar() {
             {theme === "dark" ? <SunIcon /> : <MoonIcon />}
           </button>
 
-          <span className="dark:text-white">FrontEndCoders</span>
+          <span className="dark:text-white">FrontCoders</span>
           <Image className="w-20 h-auto" src={Logo} alt="logo" />
         </section>
 
@@ -184,7 +184,7 @@ export default function NavBar() {
 
       {/* logo */}
       <section className="flex justify-center items-center gap-2">
-        <h1 className="dark:text-white">FrontEndCoders</h1>
+        <h1 className="dark:text-white">FrontCoders</h1>
         <Image className="w-20 h-auto" src={Logo} alt="logo" />
       </section>
     </section>

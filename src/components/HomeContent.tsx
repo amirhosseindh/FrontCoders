@@ -14,7 +14,7 @@ import logodesignIcon from "@/assets/img/Logo_design.svg";
 import seoIcon from "@/assets/img/Seo.svg";
 import uiuxIcon from "@/assets/img/Ui_Ux.svg";
 import webdevelopmentIcon from "@/assets/img/Web_Development.svg";
-import project1 from "@/assets/projects_pictures/frontendcoders.png";
+import project1 from "@/assets/projects_pictures/frontcoders.png";
 
 interface Slide {
   name: string;
@@ -36,7 +36,7 @@ interface ServiceCard {
 
 const SLIDES: Slide[] = [
   {
-    name: "FrontEndCoders",
+    name: "FrontCoders",
     pic: project1,
   },
 ];
@@ -78,7 +78,7 @@ export default function HomeContent() {
 
         <section className="w-full mt-6 relative flex flex-col items-center">
           <a
-            href="https://www.frontendcoders.ir"
+            href="https://www.front-coders.ir"
             className="w-full h-full flex flex-col items-center gap-2"
           >
             <Image

@@ -1,6 +1,6 @@
-# FrontEndCoders
+# FrontCoders
 
-A Persian (RTL) portfolio and services website for the **FrontEndCoders** team — web design, UI/UX design, SEO, and logo design.
+A Persian (RTL) portfolio and services website for the **FrontCoders** team — web design, UI/UX design, SEO, and logo design.
 
 Built with **Next.js 15 (App Router)**, **TypeScript**, and **Tailwind CSS 3**.
 

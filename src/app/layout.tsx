@@ -5,14 +5,15 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 
 import "./globals.css";
 import Background from "@/components/Background";
+import ChatWidget from "@/components/chat/ChatWidget";
 import NavBar from "@/components/NavBar";
 import SideBar from "@/components/SideBar";
 import { themeInitScript } from "@/lib/theme-init";
 
 export const metadata: Metadata = {
-  title: "FrontEndCoders | تیم طراحی و توسعه وب",
+  title: "FrontCoders | تیم طراحی و توسعه وب",
   description:
-    "تیم FrontEndCoders — طراحی سایت، طراحی UI/UX، سئو و طراحی لوگو با کیفیت بالا و در زمان مقرر.",
+    "تیم FrontCoders — طراحی سایت، طراحی UI/UX، سئو و طراحی لوگو با کیفیت بالا و در زمان مقرر.",
   icons: {
     icon: "/favicon.jpg",
   },
@@ -33,6 +34,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             {children}
           </section>
         </section>
+        <ChatWidget />
         <Analytics />
         <SpeedInsights />
       </body>

@@ -1,5 +1,5 @@
 {
-  "name": "frontendcoders",
+  "name": "frontcoders",
   "version": "1.0.0",
   "private": true,
   "scripts": {
@@ -10,12 +10,19 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@ai-sdk/openai-compatible": "^1.0.66",
+    "@ai-sdk/react": "^2.0.307",
     "@emailjs/browser": "^4.4.1",
+    "@upstash/ratelimit": "^2.2.4",
+    "@upstash/redis": "^1.41.1",
     "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.1.1",
+    "ai": "^5.0.304",
     "next": "^15.3.0",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

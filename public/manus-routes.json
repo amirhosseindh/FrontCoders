@@ -1,0 +1,8 @@
+{
+  "routes": [
+    { "path": "/", "title": "Home | FrontCoders" },
+    { "path": "/services", "title": "Services | FrontCoders" },
+    { "path": "/aboutus", "title": "About | FrontCoders" },
+    { "path": "/contactus", "title": "Contact | FrontCoders" }
+  ]
+}

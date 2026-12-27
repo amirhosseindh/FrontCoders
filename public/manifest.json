@@ -1,7 +1,7 @@
 {
-  "name": "FrontEndCoders",
-  "short_name": "FrontEndCoders",
-  "description": "تیم FrontEndCoders — طراحی سایت، UI/UX، سئو و طراحی لوگو",
+  "name": "FrontCoders",
+  "short_name": "FrontCoders",
+  "description": "تیم FrontCoders — طراحی سایت، UI/UX، سئو و طراحی لوگو",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0f172a",

@@ -90,7 +90,7 @@ export default function ContactUsForm() {
           from_name: formData.name,
           from_email: formData.email,
           reply_to: formData.email,
-          to_name: "FrontEndCoders",
+          to_name: "FrontCoders",
         },
         { publicKey }
       );

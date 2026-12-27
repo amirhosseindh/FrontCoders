@@ -22,9 +22,9 @@ const SERVICES: ServiceCard[] = [
 export default function ServicesContent() {
   return (
     <section className="w-full h-full flex flex-col gap-6 shadow-[0_8px_25px_rgba(0,0,0,0.25)] bg-white p-6 rounded-2xl lg:col-start-2 lg:col-end-4 lg:row-start-2 lg:row-end-5 dark:bg-slate-900 dark:text-white">
-      <h3 className="text-3xl font-semibold">خدمات تیم FrontEndCoders</h3>
+      <h3 className="text-3xl font-semibold">خدمات تیم FrontCoders</h3>
       <p className="text-lg text-justify text-slate-500 md:text-[19px] dark:text-slate-300">
-        تیم FrontEndCoders در 4 زمینه مختلف اما مرتبط باهم خدماتی بی همتا ارائه
+        تیم FrontCoders در 4 زمینه مختلف اما مرتبط باهم خدماتی بی همتا ارائه
         میکند که مهم ترین آن طراحی سایت است.
       </p>
       <section className="mt-4 flex flex-wrap gap-5 justify-between items-center">
