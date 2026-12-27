@@ -138,7 +138,7 @@ export default function ContactUsForm() {
         type: "error",
         message: "ارسال پیام ناموفق بود. لطفاً دوباره تلاش کنید.",
       });
-    }    } finally {
+    } finally {
       setIsSending(false);
     }
   };
