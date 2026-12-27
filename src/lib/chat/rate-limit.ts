@@ -99,7 +99,7 @@ export async function checkRateLimitAsync(
   }
 }
 
-/** Vercel/Next.js proxy headers; the first forwarded address is the client IP. */
+/** Use proxy-provided client IP headers; do not trust arbitrary forwarded values. */
 export function getClientIp(request: Request): string {
   const trustedProxyIp =
     request.headers.get("x-real-ip") ??
