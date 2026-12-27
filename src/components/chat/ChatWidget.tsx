@@ -255,8 +255,7 @@ export default function ChatWidget() {
       }
       turnstileWidgetIdRef.current = window.turnstile.render(box, {
         sitekey: TURNSTILE_SITE_KEY,
-        size: "invisible",
-        execution: "execute",
+        size: "flexible",
         callback: (token: string) => {
           turnstileTokenRef.current = token;
           setTurnstileToken(token);
@@ -273,8 +272,6 @@ export default function ChatWidget() {
           setTurnstileError(true);
         },
       });
-      // با execution: "execute" خود ویجت خودکار اجرا نمی‌شود؛ صریح اجرا می‌کنیم
-      window.turnstile.execute(turnstileWidgetIdRef.current);
     };
 
     if (window.turnstile) {
@@ -514,7 +511,7 @@ export default function ChatWidget() {
             {TURNSTILE_SITE_KEY && (
               <div
                 ref={turnstileBoxRef}
-                className="pointer-events-none absolute h-px w-px overflow-hidden opacity-0"
+                className="mb-2 min-h-[65px]"
                 aria-hidden
               />
             )}
@@ -556,14 +553,23 @@ export default function ChatWidget() {
             </section>
             {TURNSTILE_SITE_KEY && !turnstileToken && !turnstileError && (
               <p className="mt-1.5 text-center text-[11px] text-slate-400 dark:text-slate-500">
-                در حال آماده‌سازی تأیید امنیتی…
+                برای ارسال پیام، روی چک‌باکس تأیید امنیتی بالا کلیک کنید…
               </p>
             )}
             {TURNSTILE_SITE_KEY && turnstileError && !turnstileToken && (
-              <p className="mt-1.5 text-center text-[11px] leading-5 text-red-500 dark:text-red-400">
-                تأیید امنیتی ناموفق بود. صفحه را رفرش کنید؛ اگه ادامه داشت،
-                مدیر سایت باید دامنه فعلی را در Cloudflare Turnstile ثبت کند.
-              </p>
+              <section className="mt-1.5 text-center">
+                <p className="text-[11px] leading-5 text-red-500 dark:text-red-400">
+                  تأیید امنیتی ناموفق بود. صفحه را رفرش کنید؛ اگه ادامه داشت،
+                  مدیر سایت باید دامنه فعلی را در Cloudflare Turnstile ثبت کند.
+                </p>
+                <button
+                  type="button"
+                  onClick={resetTurnstile}
+                  className="mt-1 rounded-full border border-red-300 px-3 py-1 text-[11px] text-red-600 transition hover:bg-red-50 dark:border-red-700 dark:text-red-300 dark:hover:bg-red-950/40"
+                >
+                  تلاش دوباره تأیید امنیتی
+                </button>
+              </section>
             )}
             <p className="mt-2 text-center text-[11px] leading-5 text-slate-400 dark:text-slate-500">
               پاسخ‌ها با هوش مصنوعی تولید می‌شوند؛ برای سفارش قطعی از صفحه تماس با ما پیام بدهید.
