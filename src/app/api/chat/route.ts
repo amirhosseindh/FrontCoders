@@ -15,7 +15,7 @@ export const maxDuration = 30;
 
 const MAX_HISTORY_MESSAGES = 20;
 const MAX_MESSAGE_CHARS = 4000;
-const MAX_TOTAL_CHARS = 12000;
+const MAX_TOTAL_CHARS = 24000;
 const MAX_BODY_BYTES = 64 * 1024;
 
 function jsonError(message: string, status: number, headers?: HeadersInit) {
@@ -38,6 +38,7 @@ function parseMessages(value: unknown): UIMessage[] | null {
       !("parts" in item) ||
       !("id" in item) ||
       typeof item.id !== "string" ||
+      item.id.length > 128 ||
       !["user", "assistant"].includes(String(item.role)) ||
       !Array.isArray(item.parts) ||
       item.parts.length === 0 ||
@@ -61,7 +62,8 @@ function parseMessages(value: unknown): UIMessage[] | null {
       const text = part.text.trim();
       if (!text) continue;
       totalChars += text.length;
-      if (text.length > MAX_MESSAGE_CHARS || totalChars > MAX_TOTAL_CHARS) {
+      const maxLength = item.role === "user" ? MAX_MESSAGE_CHARS : 8000;
+      if (text.length > maxLength || totalChars > MAX_TOTAL_CHARS) {
         return null;
       }
       textParts.push({ type: "text", text });
