@@ -12,38 +12,11 @@ import MessageMarkdown from "./MessageMarkdown";
  * - دکمه شناور ثابت در گوشه صفحه (در RTL پایین-چپ)
  * - پنل مدرن با پشتیبانی کامل از تم روشن/تاریک سایت (کلاس `dark` روی html)
  * - پاسخ Streaming با useChat از Vercel AI SDK
- * - تأیید انسان بودن کاربر با Cloudflare Turnstile (نامرئی، خودکار)
  * - حافظه مکالمه در طول نشست (messages در useChat) + تاریخچه محدود سمت سرور
  * - بدون Login/Register و بدون دیتابیس در نسخه اول
  */
 
 const STORAGE_KEY = "fec-chat-messages-v1";
-const TURNSTILE_SITE_KEY =
-  process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || "";
-const TURNSTILE_SCRIPT_SRC =
-  "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-
-declare global {
-  interface Window {
-    turnstile?: {
-      render: (
-        container: HTMLElement,
-        options: {
-          sitekey: string;
-          size?: string;
-          execution?: string;
-          callback?: (token: string) => void;
-          "error-callback"?: () => void;
-          "expired-callback"?: () => void;
-        }
-      ) => string;
-      execute: (widgetId?: string) => void;
-      reset: (widgetId?: string) => void;
-      remove: (widgetId?: string) => void;
-    };
-    __fecTurnstileReady?: boolean;
-  }
-}
 
 const QUICK_SUGGESTIONS = [
   "چه خدماتی ارائه می‌دید؟",
@@ -205,160 +178,17 @@ export default function ChatWidget() {
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState("");
   const [hasOpenedOnce, setHasOpenedOnce] = useState(false);
-  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
-  const [turnstileError, setTurnstileError] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const turnstileBoxRef = useRef<HTMLDivElement>(null);
-  const turnstileWidgetIdRef = useRef<string | null>(null);
-  const turnstileTokenRef = useRef<string | null>(null);
-  const turnstileExpiryRef = useRef<number | null>(null);
-  const turnstileTimerRef = useRef<number | null>(null);
-
-  const clearTurnstileTimer = () => {
-    if (turnstileTimerRef.current !== null) {
-      window.clearTimeout(turnstileTimerRef.current);
-      turnstileTimerRef.current = null;
-    }
-    turnstileExpiryRef.current = null;
-  };
-
-  const scheduleTurnstileRefresh = () => {
-    clearTurnstileTimer();
-    // توکن Turnstile حدود ۵ دقیقه عمر دارد؛ زودتر (۴ دقیقه) تازه‌اش می‌کنیم
-    turnstileExpiryRef.current = Date.now() + 4 * 60 * 1000;
-    turnstileTimerRef.current = window.setTimeout(() => {
-      turnstileTokenRef.current = null;
-      setTurnstileToken(null);
-      if (window.turnstile && turnstileWidgetIdRef.current) {
-        window.turnstile.reset(turnstileWidgetIdRef.current);
-        window.turnstile.execute(turnstileWidgetIdRef.current);
-      }
-    }, 4 * 60 * 1000);
-  };
-
-  const refreshTurnstile = () => {
-    turnstileTokenRef.current = null;
-    setTurnstileToken(null);
-    clearTurnstileTimer();
-    if (window.turnstile && turnstileWidgetIdRef.current) {
-      window.turnstile.reset(turnstileWidgetIdRef.current);
-      window.turnstile.execute(turnstileWidgetIdRef.current);
-    }
-  };
 
   const { messages, sendMessage, status, error, stop, setMessages } = useChat({
     messages: loadStoredMessages(),
     transport: new DefaultChatTransport<UIMessage>({
       api: "/api/chat",
-      prepareSendMessagesRequest: ({ messages: msgs, body }) => {
-        const token = turnstileTokenRef.current;
-        // توکن یک‌بارمصرف است؛ همین‌جا پاکش می‌کنیم تا درخواست بعدی
-        // مجبور شود توکن تازه بگیرد، ولی توکن فعلی در همین بدنه می‌ماند.
-        turnstileTokenRef.current = null;
-        clearTurnstileTimer();
-        setTurnstileToken(null);
-        if (window.turnstile && turnstileWidgetIdRef.current) {
-          window.turnstile.reset(turnstileWidgetIdRef.current);
-          // بلافاصله verify تازه برای پیام بعدی بگیر تا گیر نکند
-          window.turnstile.execute(turnstileWidgetIdRef.current);
-        }
-        return {
-          body: {
-            ...(body ?? {}),
-            messages: msgs,
-            // توکن Turnstile را به بدنه درخواست اضافه می‌کنیم (سرور تأیید می‌کند)
-            turnstileToken: token,
-          },
-        };
-      },
     }),
   });
 
   const isLoading = status === "submitted" || status === "streaming";
-
-  // ── بارگذاری و اجرای نامرئی Turnstile (فقط وقتی پنل باز می‌شود) ──────
-  useEffect(() => {
-    if (!isOpen || !TURNSTILE_SITE_KEY) return;
-
-    let cancelled = false;
-
-    const renderWidget = () => {
-      const box = turnstileBoxRef.current;
-      if (cancelled || !box || !window.turnstile) return;
-      if (turnstileWidgetIdRef.current) {
-        window.turnstile.execute(turnstileWidgetIdRef.current);
-        return;
-      }
-      turnstileWidgetIdRef.current = window.turnstile.render(box, {
-        sitekey: TURNSTILE_SITE_KEY,
-        size: "flexible",
-        execution: "execute",
-        callback: (token: string) => {
-          turnstileTokenRef.current = token;
-          setTurnstileToken(token);
-          setTurnstileError(false);
-          scheduleTurnstileRefresh();
-        },
-        "error-callback": () => {
-          turnstileTokenRef.current = null;
-          setTurnstileToken(null);
-          setTurnstileError(true);
-          // یک بار خودکار دوباره تلاش کن
-          if (turnstileWidgetIdRef.current) {
-            window.turnstile?.reset(turnstileWidgetIdRef.current);
-            window.turnstile?.execute(turnstileWidgetIdRef.current);
-          }
-        },
-        "expired-callback": () => {
-          turnstileTokenRef.current = null;
-          setTurnstileToken(null);
-          setTurnstileError(false);
-          // توکن منقضی/رفرش شده → خودکار verify تازه بگیر
-          if (turnstileWidgetIdRef.current) {
-            window.turnstile?.reset(turnstileWidgetIdRef.current);
-            window.turnstile?.execute(turnstileWidgetIdRef.current);
-          }
-        },
-      });
-      // با execution: "execute" باید صریح اجرا شود تا اولین توکن ساخته شود
-      window.turnstile.execute(turnstileWidgetIdRef.current);
-    };
-
-    if (window.turnstile) {
-      renderWidget();
-    } else if (!window.__fecTurnstileReady) {
-      window.__fecTurnstileReady = true;
-      const script = document.createElement("script");
-      script.src = TURNSTILE_SCRIPT_SRC;
-      script.async = true;
-      script.onload = renderWidget;
-      document.head.appendChild(script);
-    } else {
-      const timer = window.setInterval(() => {
-        if (window.turnstile) {
-          window.clearInterval(timer);
-          renderWidget();
-        }
-      }, 200);
-      return () => {
-        cancelled = true;
-        window.clearInterval(timer);
-      };
-    }
-
-    return () => {
-      cancelled = true;
-    };
-  }, [isOpen]);
-
-  const resetTurnstile = () => {
-    turnstileTokenRef.current = null;
-    setTurnstileToken(null);
-    if (window.turnstile && turnstileWidgetIdRef.current) {
-      window.turnstile.reset(turnstileWidgetIdRef.current);
-    }
-  };
 
   // ذخیره تاریخچه در sessionStorage (فقط در همین نشست مرورگر؛ بدون دیتابیس)
   useEffect(() => {
@@ -393,14 +223,12 @@ export default function ChatWidget() {
     e.preventDefault();
     const text = input.trim();
     if (!text || isLoading) return;
-    if (TURNSTILE_SITE_KEY && !turnstileTokenRef.current) return;
     setInput("");
     void sendMessage({ text });
   };
 
   const sendSuggestion = (text: string) => {
     if (isLoading) return;
-    if (TURNSTILE_SITE_KEY && !turnstileTokenRef.current) return;
     void sendMessage({ text });
   };
 
@@ -413,23 +241,6 @@ export default function ChatWidget() {
       // ignore
     }
   };
-
-  // اگه ارسال ناموفق بود (مثلاً توکن منقضی/سوخته)، خودکار verify تازه بگیر
-  useEffect(() => {
-    if (error && TURNSTILE_SITE_KEY) {
-      refreshTurnstile();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [error]);
-
-  // پاک‌سازی تایمر هنگام unmount
-  useEffect(() => {
-    return () => {
-      if (turnstileTimerRef.current !== null) {
-        window.clearTimeout(turnstileTimerRef.current);
-      }
-    };
-  }, []);
 
   const showSuggestions = messages.length === 0 && !isLoading;
 
@@ -575,14 +386,6 @@ export default function ChatWidget() {
             onSubmit={handleSubmit}
             className="border-t border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900"
           >
-            {/* Cloudflare Turnstile — نامرئی؛ توکن خودکار ساخته و با پیام ارسال می‌شود */}
-            {TURNSTILE_SITE_KEY && (
-              <div
-                ref={turnstileBoxRef}
-                className="mb-2 min-h-[65px]"
-                aria-hidden
-              />
-            )}
             <section className="flex items-center gap-2">
               <input
                 ref={inputRef}
@@ -607,10 +410,7 @@ export default function ChatWidget() {
               ) : (
                 <button
                   type="submit"
-                  disabled={
-                    !input.trim() ||
-                    (Boolean(TURNSTILE_SITE_KEY) && !turnstileToken)
-                  }
+                  disabled={!input.trim()}
                   aria-label="ارسال پیام"
                   title="ارسال"
                   className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-teal-700 text-white transition enabled:hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-teal-500 dark:bg-teal-600 dark:enabled:hover:bg-teal-500"
@@ -619,26 +419,6 @@ export default function ChatWidget() {
                 </button>
               )}
             </section>
-            {TURNSTILE_SITE_KEY && !turnstileToken && !turnstileError && (
-              <p className="mt-1.5 text-center text-[11px] text-slate-400 dark:text-slate-500">
-                برای ارسال پیام، روی چک‌باکس تأیید امنیتی بالا کلیک کنید…
-              </p>
-            )}
-            {TURNSTILE_SITE_KEY && turnstileError && !turnstileToken && (
-              <section className="mt-1.5 text-center">
-                <p className="text-[11px] leading-5 text-red-500 dark:text-red-400">
-                  تأیید امنیتی ناموفق بود. صفحه را رفرش کنید؛ اگه ادامه داشت،
-                  مدیر سایت باید دامنه فعلی را در Cloudflare Turnstile ثبت کند.
-                </p>
-                <button
-                  type="button"
-                  onClick={resetTurnstile}
-                  className="mt-1 rounded-full border border-red-300 px-3 py-1 text-[11px] text-red-600 transition hover:bg-red-50 dark:border-red-700 dark:text-red-300 dark:hover:bg-red-950/40"
-                >
-                  تلاش دوباره تأیید امنیتی
-                </button>
-              </section>
-            )}
             <p className="mt-2 text-center text-[11px] leading-5 text-slate-400 dark:text-slate-500">
               پاسخ‌ها با هوش مصنوعی تولید می‌شوند؛ برای سفارش قطعی از صفحه تماس با ما پیام بدهید.
             </p>

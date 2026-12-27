@@ -8,7 +8,6 @@ import {
 
 import { getChatModel } from "@/lib/chat/model";
 import { checkRateLimitAsync, getClientIp } from "@/lib/chat/rate-limit";
-import { verifyTurnstile } from "@/lib/chat/turnstile";
 import { SYSTEM_PROMPT } from "@/lib/chat/site-knowledge";
 
 // پاسخ‌های طولانی‌تر روی Vercel نیاز به زمان بیشتری دارند.
@@ -32,31 +31,17 @@ function jsonError(message: string, status: number, headers?: HeadersInit) {
 }
 
 export async function POST(request: Request) {
-  // ── ۰) خواندن بدنه (برای توکن Turnstile) ───────────────────────────
-  let body: { messages?: unknown; turnstileToken?: unknown };
+  // ── ۰) خواندن بدنه ─────────────────────────────────────────────────
+  let body: { messages?: unknown };
   try {
-    body = (await request.json()) as {
-      messages?: unknown;
-      turnstileToken?: unknown;
-    };
+    body = (await request.json()) as { messages?: unknown };
   } catch {
     return jsonError("بدنه درخواست معتبر نیست.", 400);
   }
 
   const ip = getClientIp(request);
 
-  // ── ۱) تأیید انسان بودن کاربر (Cloudflare Turnstile) ───────────────
-  const turnstileToken =
-    typeof body.turnstileToken === "string" ? body.turnstileToken : null;
-  const humanOk = await verifyTurnstile(turnstileToken, ip);
-  if (!humanOk) {
-    return jsonError(
-      "تأیید امنیتی ناموفق بود. لطفاً صفحه را رفرش کنید و دوباره تلاش کنید.",
-      403
-    );
-  }
-
-  // ── ۲) محدودیت درخواست (Upstash Redis) ─────────────────────────────
+  // ── ۱) محدودیت درخواست (Upstash Redis) ─────────────────────────────
   const limit = await checkRateLimitAsync(ip);
   if (!limit.success) {
     return jsonError(
@@ -66,7 +51,7 @@ export async function POST(request: Request) {
     );
   }
 
-  // ── ۳) اعتبارسنجی ورودی ─────────────────────────────────────────────
+  // ── ۲) اعتبارسنجی ورودی ─────────────────────────────────────────────
   const rawMessages = body.messages;
   if (!Array.isArray(rawMessages) || rawMessages.length === 0) {
     return jsonError("پیام خالی ارسال شده است.", 400);
