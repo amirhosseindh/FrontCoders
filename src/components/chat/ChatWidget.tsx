@@ -31,6 +31,7 @@ declare global {
         options: {
           sitekey: string;
           size?: string;
+          execution?: string;
           callback?: (token: string) => void;
           "error-callback"?: () => void;
           "expired-callback"?: () => void;
@@ -205,6 +206,7 @@ export default function ChatWidget() {
   const [input, setInput] = useState("");
   const [hasOpenedOnce, setHasOpenedOnce] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileError, setTurnstileError] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const turnstileBoxRef = useRef<HTMLDivElement>(null);
@@ -254,19 +256,25 @@ export default function ChatWidget() {
       turnstileWidgetIdRef.current = window.turnstile.render(box, {
         sitekey: TURNSTILE_SITE_KEY,
         size: "invisible",
+        execution: "execute",
         callback: (token: string) => {
           turnstileTokenRef.current = token;
           setTurnstileToken(token);
+          setTurnstileError(false);
         },
         "error-callback": () => {
           turnstileTokenRef.current = null;
           setTurnstileToken(null);
+          setTurnstileError(true);
         },
         "expired-callback": () => {
           turnstileTokenRef.current = null;
           setTurnstileToken(null);
+          setTurnstileError(true);
         },
       });
+      // با execution: "execute" خود ویجت خودکار اجرا نمی‌شود؛ صریح اجرا می‌کنیم
+      window.turnstile.execute(turnstileWidgetIdRef.current);
     };
 
     if (window.turnstile) {
@@ -542,9 +550,10 @@ export default function ChatWidget() {
                 </button>
               )}
             </section>
-            {TURNSTILE_SITE_KEY && !turnstileToken && (
-              <p className="mt-1.5 text-center text-[11px] text-slate-400 dark:text-slate-500">
-                در حال تأیید امنیتی…
+            {TURNSTILE_SITE_KEY && turnstileError && !turnstileToken && (
+              <p className="mt-1.5 text-center text-[11px] leading-5 text-red-500 dark:text-red-400">
+                تأیید امنیتی ناموفق بود. صفحه را رفرش کنید؛ اگه ادامه داشت،
+                مدیر سایت باید دامنه فعلی را در Cloudflare Turnstile ثبت کند.
               </p>
             )}
             <p className="mt-2 text-center text-[11px] leading-5 text-slate-400 dark:text-slate-500">
