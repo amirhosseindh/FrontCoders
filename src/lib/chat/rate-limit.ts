@@ -106,8 +106,6 @@ export function getClientIp(request: Request): string {
     request.headers.get("cf-connecting-ip");
   if (trustedProxyIp?.trim()) return trustedProxyIp.trim().slice(0, 64);
 
-  const forwardedFor = request.headers.get("x-forwarded-for");
-  const forwardedParts = forwardedFor?.split(",");
-  const lastForwarded = forwardedParts?.[forwardedParts.length - 1]?.trim();
-  return lastForwarded ? lastForwarded.slice(0, 64) : "unknown";
+  // Avoid trusting a client-controlled X-Forwarded-For value as an identity.
+  return "unknown";
 }
