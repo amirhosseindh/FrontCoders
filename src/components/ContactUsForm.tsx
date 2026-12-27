@@ -131,6 +131,8 @@ export default function ContactUsForm() {
       setCaptchaVersion((version) => version + 1);
       formStartedAt.current = Date.now();
     } catch (err) {
+      setCaptchaToken(null);
+      if (captchaRequired) setCaptchaVersion((version) => version + 1);
       console.error("Contact form submission failed:", err);
       setStatus({
         type: "error",
