@@ -116,6 +116,15 @@ export async function POST(request: Request) {
 
   const ip = getClientIp(request);
 
+  const limit = await checkRateLimitAsync(ip);
+  if (!limit.success) {
+    return jsonError(
+      "محدودیت درخواست فعال است یا سرویس امنیتی موقتاً در دسترس نیست. لطفاً بعداً تلاش کنید.",
+      429,
+      { "Retry-After": String(limit.retryAfterSeconds) }
+    );
+  }
+
   // Verify the human challenge before any request can reach the AI provider.
   const token =
     typeof body.turnstileToken === "string" ? body.turnstileToken : null;
@@ -123,15 +132,6 @@ export async function POST(request: Request) {
     return jsonError(
       "تأیید امنیتی ناموفق بود. لطفاً دوباره تأیید کنید.",
       403
-    );
-  }
-
-  const limit = await checkRateLimitAsync(ip);
-  if (!limit.success) {
-    return jsonError(
-      "محدودیت درخواست فعال است یا سرویس امنیتی موقتاً در دسترس نیست. لطفاً بعداً تلاش کنید.",
-      429,
-      { "Retry-After": String(limit.retryAfterSeconds) }
     );
   }
 
