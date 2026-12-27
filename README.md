@@ -2,136 +2,138 @@
 
 A Persian (RTL) portfolio and services website for the **FrontCoders** team — web design, UI/UX design, SEO, and logo design.
 
-Built with **Next.js 15 (App Router)**, **TypeScript**, and **Tailwind CSS 3**.
+Built with **Next.js 15 (App Router)**, **React 19**, **TypeScript**, and **Tailwind CSS 3**.
 
 ## Tech Stack
 
-- **Next.js 15** — App Router, Server Components by default
-- **React 19**
-- **TypeScript** (strict mode)
-- **Tailwind CSS 3** — with `darkMode: "class"`
-- **EmailJS** (`@emailjs/browser`) — contact form delivery, no backend required
+- Next.js 15 App Router and React 19
+- TypeScript (strict mode)
+- Tailwind CSS 3
+- Cloudflare Workers AI through a server-side API route
+- Cloudflare Turnstile for chatbot and contact-form abuse protection
+- Upstash Redis for distributed rate limiting
+- EmailJS for contact-form delivery
+- Vercel Analytics and Speed Insights
 
 ## Features
 
-- Four pages: Home, Services, About Us, and Contact Us
-- Persistent sidebar layout with team introduction and copy-email button
-- Light / dark theme toggle (saved to `localStorage`, no flash on load)
-- Animated mouse-tracking gradient background
-- Project slider and technology showcase on the home page
-- Accessible FAQ accordion (keyboard navigation supported)
-- Contact form with validation, sending via EmailJS
-- Fully responsive, RTL (`lang="fa" dir="rtl"`)
+- Home, Services, About Us, and Contact Us pages
+- Responsive Persian RTL layout
+- Light/dark theme
+- Animated background, project slider, and technology showcase
+- Contact form with validation and anti-spam protection
+- Streaming AI chatbot with server-side input validation
+- Chat rate limits: 10 requests/minute and 100 requests/day per IP
+- Production rate limiting fails closed if Upstash is missing or unavailable
 
-## Getting Started
+## Requirements
 
-### Prerequisites
-
-- Node.js 18.18 or later
+- Node.js 20 or later
 - npm
 
-### Installation
+## Local setup
 
 ```bash
-npm install
-```
-
-### Environment Variables
-
-The contact form uses EmailJS. Copy the example file and fill in your own values:
-
-```bash
+npm ci
 cp .env.example .env.local
-```
-
-`.env.local` (never commit this file):
-
-```env
-NEXT_PUBLIC_EMAILJS_SERVICE_ID=your_service_id
-NEXT_PUBLIC_EMAILJS_TEMPLATE_ID=your_template_id
-NEXT_PUBLIC_EMAILJS_PUBLIC_KEY=your_public_key
-```
-
-> `.env.example` contains empty placeholders only — no real keys. Real secrets must live only in `.env.local`, which is ignored by Git.
-
-### Development
-
-```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+On Windows PowerShell, copy the environment template with:
 
-### Production Build
+```powershell
+Copy-Item .env.example .env.local
+```
+
+Fill in the values in `.env.local`. Never commit `.env.local` or real credentials.
+
+## Environment variables
+
+| Variable | Required | Purpose |
+|---|---:|---|
+| `CLOUDFLARE_ACCOUNT_ID` | For AI replies | Cloudflare account ID |
+| `CLOUDFLARE_API_TOKEN` | For AI replies | Server-side Workers AI token |
+| `CLOUDFLARE_MODEL` | No | Optional model override |
+| `UPSTASH_REDIS_REST_URL` | Production | Upstash Redis REST URL |
+| `UPSTASH_REDIS_REST_TOKEN` | Production | Upstash Redis REST token |
+| `TURNSTILE_SECRET_KEY` | Production | Turnstile secret key (server only) |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Production | Turnstile site key (public) |
+| `NEXT_PUBLIC_EMAILJS_SERVICE_ID` | Contact form | EmailJS service ID |
+| `NEXT_PUBLIC_EMAILJS_TEMPLATE_ID` | Contact form | EmailJS template ID |
+| `NEXT_PUBLIC_EMAILJS_PUBLIC_KEY` | Contact form | EmailJS public key |
+
+The `.env.example` file contains empty placeholders only. The `NEXT_PUBLIC_*` values are intentionally public and must not contain secrets.
+
+### Cloudflare Turnstile
+
+1. Create a Turnstile widget in the Cloudflare dashboard.
+2. Add the production domain(s) and any local development hostname to the widget's allowed hostnames.
+3. Put the site key in `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and the secret in `TURNSTILE_SECRET_KEY`.
+4. Set both variables in Vercel for every environment where the challenge is enabled.
+
+The server verifies each one-time token before it calls the AI provider. A missing or invalid token is rejected in production.
+
+### Upstash Redis
+
+Create a Redis database in Upstash and set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` in Vercel. The app allows 10 chat/contact-verification requests per minute and 100 per day per client IP. In production, requests are rejected if Redis is not configured or cannot be reached; there is deliberately no in-memory fallback because Vercel instances do not share memory.
+
+### EmailJS
+
+Configure the EmailJS service and template, then set the three `NEXT_PUBLIC_EMAILJS_*` variables. In the EmailJS dashboard, restrict the allowed origins/domains to your actual production website domain(s) and local development domain if needed. The public key is designed for browser use; never put the EmailJS private key or other server secrets in a `NEXT_PUBLIC_*` variable.
+
+## Commands
 
 ```bash
+npm run dev
+npm run typecheck
+npm run lint
 npm run build
 npm run start
 ```
 
-### Type Check and Lint
+## Deployment on Vercel
 
-```bash
-npm run typecheck
-npm run lint
-```
+1. Import this repository into Vercel.
+2. Set the environment variables listed above in **Project Settings → Environment Variables**.
+3. Ensure the Turnstile widget allows the exact production hostnames.
+4. Ensure EmailJS allows the exact website origin.
+5. Add the custom domain in **Vercel → Settings → Domains** and use the DNS records Vercel displays for that domain. Do not copy DNS values from another project or an old guide.
+6. Deploy and verify the site, chatbot, and contact form.
 
-## Project Structure
+## Project structure
 
 ```
 src/
   app/
-    layout.tsx            # Root layout (NavBar + SideBar + Background)
-    page.tsx              # Home page (/)
-    services/page.tsx     # /services
-    aboutus/page.tsx      # /aboutus
-    contactus/page.tsx    # /contactus
-    globals.css           # Tailwind directives + slowShift keyframes
+    api/chat/route.ts
+    api/verify-turnstile/route.ts
+    api/health/route.ts
+    aboutus/page.tsx
+    contactus/page.tsx
+    services/page.tsx
+    page.tsx
+    layout.tsx
   components/
-    NavBar.tsx            # Client — navigation, mobile menu, theme toggle
-    SideBar.tsx           # Client — team intro, copy-email button
-    Background.tsx        # Client — animated mouse gradient
-    Faq.tsx               # Client — FAQ accordion
-    HomeContent.tsx       # Client — project slider, skills, services
-    ServicesContent.tsx   # Server — services + FAQ
-    AboutUsContent.tsx    # Server — about the team
-    ContactUsForm.tsx     # Client — contact form (EmailJS)
-  assets/                 # Images carried over from the original project
-  lib/
-    theme-init.ts         # Inline script to prevent theme flash (FOUC)
+    chat/
+    TurnstileWidget.tsx
+    ContactUsForm.tsx
+    ...
+  lib/chat/
+    model.ts
+    rate-limit.ts
+    turnstile.ts
+    site-knowledge.ts
 public/
-  favicon.jpg
   manifest.json
   robots.txt
+  favicon.jpg
 ```
 
-## Routes
+## Security notes
 
-| Route        | Page       |
-|--------------|------------|
-| `/`          | Home       |
-| `/services`  | Services   |
-| `/aboutus`   | About Us   |
-| `/contactus` | Contact Us |
-
-## Deployment
-
-This project is ready to deploy on [Vercel](https://vercel.com):
-
-1. Push the repository to GitHub.
-2. Import it in Vercel (**Add New → Project**).
-3. Add the three `NEXT_PUBLIC_EMAILJS_*` variables under **Settings → Environment Variables**.
-4. Deploy.
-5. Connect your custom domain under **Settings → Domains** and point DNS to Vercel (A record `76.76.21.21`, CNAME `www` → `cname.vercel-dns.com`).
-
-After connecting a custom domain, also allow that origin in your EmailJS account settings, otherwise the contact form will be blocked.
-
-## Notes on the Migration
-
-This project was migrated from Create React App (JavaScript) to Next.js + TypeScript:
-
-- `react-router-dom` was replaced by the App Router file-based routing.
-- Interactive components are marked with `"use client"`; the rest are Server Components.
-- The deprecated `emailjs-com` package was replaced with `@emailjs/browser`, and credentials moved to environment variables.
-- Images are rendered with `next/image`.
-- Dark mode uses the `dark` class on `<html>` with an inline init script to avoid a flash of the wrong theme.
+- The AI provider credentials and Turnstile secret are read only on the server.
+- Chat requests are size-limited and accept only bounded user/assistant text messages.
+- Turnstile verification happens before a request is passed to the AI model.
+- Distributed Upstash limits are enforced per IP; missing Redis causes a production denial rather than a local-memory fallback.
+- EmailJS public credentials are not secrets. Domain restrictions must be configured in EmailJS itself.
+- Never commit `.env.local`, API tokens, private keys, or production secrets.
