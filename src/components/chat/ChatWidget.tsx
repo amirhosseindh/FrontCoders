@@ -199,6 +199,21 @@ export default function ChatWidget() {
     }),
   });
 
+  useEffect(() => {
+    if (!captchaRequired) return;
+    let active = true;
+    void fetch("/api/chat/session", { credentials: "same-origin", cache: "no-store" })
+      .then((response) => {
+        if (active && response.ok) setChatSessionReady(true);
+      })
+      .catch(() => {
+        // A fresh Turnstile check will be required if no valid session exists.
+      });
+    return () => {
+      active = false;
+    };
+  }, [captchaRequired]);
+
   const isLoading = status === "submitted" || status === "streaming";
   const securityReady = !captchaRequired || chatSessionReady || Boolean(turnstileToken);
 
