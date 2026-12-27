@@ -46,17 +46,74 @@ function getLimiters() {
   return limiters;
 }
 
-/** Production must never fall back to per-instance memory counters. */
+interface MemoryBucket {
+  minute: number[];
+  day: number[];
+}
+const memoryBuckets = new Map<string, MemoryBucket>();
+
+function checkMemoryLimit(key: string): RateLimitResult {
+  const now = Date.now();
+  const bucket = memoryBuckets.get(key) ?? { minute: [], day: [] };
+  bucket.minute = bucket.minute.filter((time) => now - time < 60_000);
+  bucket.day = bucket.day.filter((time) => now - time < 86_400_000);
+
+  if (bucket.minute.length >= MINUTE_MAX) {
+    return {
+      success: false,
+      remaining: 0,
+      retryAfterSeconds: Math.max(
+        1,
+        Math.ceil((bucket.minute[0] + 60_000 - now) / 1000)
+      ),
+    };
+  }
+  if (bucket.day.length >= DAY_MAX) {
+    return {
+      success: false,
+      remaining: 0,
+      retryAfterSeconds: Math.max(
+        1,
+        Math.ceil((bucket.day[0] + 86_400_000 - now) / 1000)
+      ),
+    };
+  }
+
+  bucket.minute.push(now);
+  bucket.day.push(now);
+  memoryBuckets.set(key, bucket);
+
+  if (memoryBuckets.size > 1000) {
+    for (const [bucketKey, value] of memoryBuckets) {
+      if (value.day.length === 0 || now - value.day[value.day.length - 1] >= 86_400_000) {
+        memoryBuckets.delete(bucketKey);
+      }
+    }
+  }
+
+  return {
+    success: true,
+    remaining: Math.min(
+      MINUTE_MAX - bucket.minute.length,
+      DAY_MAX - bucket.day.length
+    ),
+    retryAfterSeconds: 0,
+  };
+}
+
+function unavailableResult(): RateLimitResult {
+  return { success: false, remaining: 0, retryAfterSeconds: 60 };
+}
+
+/** Production never falls back to per-instance memory counters. */
 export async function checkRateLimitAsync(
   key: string
 ): Promise<RateLimitResult> {
   const configured = getLimiters();
   if (!configured) {
-    return {
-      success: false,
-      remaining: 0,
-      retryAfterSeconds: 60,
-    };
+    return process.env.NODE_ENV === "production"
+      ? unavailableResult()
+      : checkMemoryLimit(key);
   }
 
   try {
@@ -91,11 +148,9 @@ export async function checkRateLimitAsync(
     };
   } catch (error) {
     console.error("[rate-limit] Upstash request failed:", error);
-    return {
-      success: false,
-      remaining: 0,
-      retryAfterSeconds: 60,
-    };
+    return process.env.NODE_ENV === "production"
+      ? unavailableResult()
+      : checkMemoryLimit(key);
   }
 }
 
