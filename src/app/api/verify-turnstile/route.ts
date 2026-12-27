@@ -5,9 +5,23 @@ import {
 import { verifyTurnstile } from "@/lib/chat/turnstile";
 
 export async function POST(request: Request) {
+  const contentLength = Number(request.headers.get("content-length") ?? 0);
+  if (contentLength > 4096) {
+    return Response.json({ error: "درخواست بیش از حد بزرگ است." }, { status: 413 });
+  }
+
+  let rawBody: string;
+  try {
+    rawBody = await request.text();
+    if (new TextEncoder().encode(rawBody).byteLength > 4096) {
+      return Response.json({ error: "درخواست بیش از حد بزرگ است." }, { status: 413 });
+    }
+  } catch {
+    return Response.json({ error: "درخواست نامعتبر است." }, { status: 400 });
+  }
   let parsedBody: unknown;
   try {
-    parsedBody = await request.json();
+    parsedBody = JSON.parse(rawBody);
   } catch {
     return Response.json({ error: "درخواست نامعتبر است." }, { status: 400 });
   }
