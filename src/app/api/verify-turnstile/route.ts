@@ -5,12 +5,16 @@ import {
 import { verifyTurnstile } from "@/lib/chat/turnstile";
 
 export async function POST(request: Request) {
-  let body: { token?: unknown };
+  let parsedBody: unknown;
   try {
-    body = (await request.json()) as { token?: unknown };
+    parsedBody = await request.json();
   } catch {
     return Response.json({ error: "درخواست نامعتبر است." }, { status: 400 });
   }
+  if (!parsedBody || typeof parsedBody !== "object" || Array.isArray(parsedBody)) {
+    return Response.json({ error: "درخواست نامعتبر است." }, { status: 400 });
+  }
+  const body = parsedBody as { token?: unknown };
 
   const ip = getClientIp(request);
   const limit = await checkRateLimitAsync(`contact:${ip}`);
