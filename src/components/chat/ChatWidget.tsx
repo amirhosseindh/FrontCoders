@@ -191,8 +191,8 @@ export default function ChatWidget() {
     messages: loadStoredMessages(),
     transport: new DefaultChatTransport<UIMessage>({
       api: "/api/chat",
-      prepareSendMessagesRequest: ({ messages }) => ({
-        body: { messages: messages.slice(-20), turnstileToken: turnstileTokenRef.current },
+      prepareSendMessagesRequest: ({ messages, body }) => ({
+        body: { ...body, messages: messages.slice(-20) },
       }),
     }),
   });
