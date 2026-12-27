@@ -1,6 +1,14 @@
 import { checkRateLimitAsync, getClientIp } from "@/lib/chat/rate-limit";
-import { createChatSessionCookie } from "@/lib/chat/session";
+import { createChatSessionCookie, hasValidChatSession } from "@/lib/chat/session";
 import { verifyTurnstile } from "@/lib/chat/turnstile";
+
+export async function GET(request: Request) {
+  const valid = hasValidChatSession(request.headers.get("cookie"));
+  return Response.json(
+    { valid },
+    { status: valid ? 200 : 401, headers: { "Cache-Control": "no-store" } }
+  );
+}
 
 export async function POST(request: Request) {
   const contentLength = Number(request.headers.get("content-length") ?? 0);
