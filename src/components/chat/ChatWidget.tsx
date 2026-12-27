@@ -512,7 +512,11 @@ export default function ChatWidget() {
           >
             {/* Cloudflare Turnstile — نامرئی؛ توکن خودکار ساخته و با پیام ارسال می‌شود */}
             {TURNSTILE_SITE_KEY && (
-              <div ref={turnstileBoxRef} className="hidden" aria-hidden />
+              <div
+                ref={turnstileBoxRef}
+                className="pointer-events-none absolute h-px w-px overflow-hidden opacity-0"
+                aria-hidden
+              />
             )}
             <section className="flex items-center gap-2">
               <input
@@ -550,6 +554,11 @@ export default function ChatWidget() {
                 </button>
               )}
             </section>
+            {TURNSTILE_SITE_KEY && !turnstileToken && !turnstileError && (
+              <p className="mt-1.5 text-center text-[11px] text-slate-400 dark:text-slate-500">
+                در حال آماده‌سازی تأیید امنیتی…
+              </p>
+            )}
             {TURNSTILE_SITE_KEY && turnstileError && !turnstileToken && (
               <p className="mt-1.5 text-center text-[11px] leading-5 text-red-500 dark:text-red-400">
                 تأیید امنیتی ناموفق بود. صفحه را رفرش کنید؛ اگه ادامه داشت،
