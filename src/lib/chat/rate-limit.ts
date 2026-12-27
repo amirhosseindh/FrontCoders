@@ -1,128 +1,105 @@
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 
-/**
- * محدودسازی درخواست چت‌بات با Upstash Redis (@upstash/ratelimit).
- *
- * معماری پروژه: شمارش درخواست‌ها در Redis ابری نگه داشته می‌شود تا
- * روی Vercel (چند نمونه سرور) هم دقیق کار کند — برخلاف شمارنده حافظه‌ای
- * که بین نمونه‌ها مشترک نیست.
- *
- * متغیرها (یکی از دو جفت):
- *  UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN   (استاندارد Upstash)
- *  KV_REST_API_URL + KV_REST_API_TOKEN                 (نام‌هایی که Vercel/Upstash می‌سازد)
- *
- * اگر هیچ‌کدام ست نشده باشد، به‌صورت خودکار به شمارنده حافظه‌ای
- * داخلی برمی‌گردد (best-effort) تا سایت بدون Upstash هم بالا بیاید.
- *
- * قابل تنظیم:
- *  CHAT_RATE_LIMIT_MAX       — حداکثر درخواست در پنجره (پیش‌فرض ۲۰)
- *  CHAT_RATE_LIMIT_WINDOW_MS — طول پنجره میلی‌ثانیه (پیش‌فرض ۶۰ ثانیه)
- */
-
 export interface RateLimitResult {
   success: boolean;
   remaining: number;
   retryAfterSeconds: number;
 }
 
-const MAX_REQUESTS = Number(process.env.CHAT_RATE_LIMIT_MAX ?? 20);
-const WINDOW_MS = Number(process.env.CHAT_RATE_LIMIT_WINDOW_MS ?? 60_000);
+const MINUTE_MAX = 10;
+const DAY_MAX = 100;
+const redisUrl =
+  process.env.UPSTASH_REDIS_REST_URL?.trim() ||
+  process.env.KV_REST_API_URL?.trim();
+const redisToken =
+  process.env.UPSTASH_REDIS_REST_TOKEN?.trim() ||
+  process.env.KV_REST_API_TOKEN?.trim();
 
-function getUpstashConfig() {
-  const url =
-    process.env.UPSTASH_REDIS_REST_URL?.trim() ||
-    process.env.KV_REST_API_URL?.trim();
-  const token =
-    process.env.UPSTASH_REDIS_REST_TOKEN?.trim() ||
-    process.env.KV_REST_API_TOKEN?.trim();
-  return url && token ? { url, token } : null;
-}
+let limiters:
+  | { minute: Ratelimit; day: Ratelimit }
+  | null
+  | undefined;
 
-let cachedLimiter: Ratelimit | null | undefined;
-
-function getUpstashLimiter(): Ratelimit | null {
-  if (cachedLimiter !== undefined) return cachedLimiter;
-  const config = getUpstashConfig();
-  if (!config) {
-    cachedLimiter = null;
-    return null;
+function getLimiters() {
+  if (limiters !== undefined) return limiters;
+  if (!redisUrl || !redisToken) {
+    limiters = null;
+    return limiters;
   }
-  const redis = new Redis({ url: config.url, token: config.token });
-  cachedLimiter = new Ratelimit({
-    redis,
-    limiter: Ratelimit.slidingWindow(MAX_REQUESTS, `${WINDOW_MS} ms`),
-    prefix: "frontcoders:chat",
-    analytics: false,
-  });
-  return cachedLimiter;
-}
 
-// ── فال‌بک حافظه‌ای (وقتی Upstash پیکربندی نشده) ────────────────────
-interface Bucket {
-  count: number;
-  resetAt: number;
-}
-const buckets = new Map<string, Bucket>();
-
-function checkMemoryLimit(key: string): RateLimitResult {
-  const now = Date.now();
-  if (buckets.size >= 1000) {
-    for (const [k, b] of buckets) {
-      if (b.resetAt <= now) buckets.delete(k);
-    }
-  }
-  const existing = buckets.get(key);
-  if (!existing || existing.resetAt <= now) {
-    buckets.set(key, { count: 1, resetAt: now + WINDOW_MS });
-    return { success: true, remaining: MAX_REQUESTS - 1, retryAfterSeconds: 0 };
-  }
-  if (existing.count >= MAX_REQUESTS) {
-    return {
-      success: false,
-      remaining: 0,
-      retryAfterSeconds: Math.max(1, Math.ceil((existing.resetAt - now) / 1000)),
-    };
-  }
-  existing.count += 1;
-  return {
-    success: true,
-    remaining: MAX_REQUESTS - existing.count,
-    retryAfterSeconds: 0,
+  const redis = new Redis({ url: redisUrl, token: redisToken });
+  limiters = {
+    minute: new Ratelimit({
+      redis,
+      limiter: Ratelimit.slidingWindow(MINUTE_MAX, "1 m"),
+      prefix: "frontcoders:chat:minute",
+      analytics: false,
+    }),
+    day: new Ratelimit({
+      redis,
+      limiter: Ratelimit.slidingWindow(DAY_MAX, "1 d"),
+      prefix: "frontcoders:chat:day",
+      analytics: false,
+    }),
   };
+  return limiters;
 }
 
-/**
- * بررسی و ثبت یک درخواست برای شناسه داده‌شده (معمولاً IP کاربر).
- * اول Upstash؛ اگر خطا داد یا پیکربندی نبود، حافظه داخلی.
- */
+/** Production must never fall back to per-instance memory counters. */
 export async function checkRateLimitAsync(
   key: string
 ): Promise<RateLimitResult> {
-  const limiter = getUpstashLimiter();
-  if (!limiter) return checkMemoryLimit(key);
+  const configured = getLimiters();
+  if (!configured) {
+    return {
+      success: false,
+      remaining: 0,
+      retryAfterSeconds: 60,
+    };
+  }
 
   try {
-    const result = await limiter.limit(key);
+    const minute = await configured.minute.limit(key);
+    if (!minute.success) {
+      return {
+        success: false,
+        remaining: 0,
+        retryAfterSeconds: Math.max(
+          1,
+          Math.ceil((minute.reset - Date.now()) / 1000)
+        ),
+      };
+    }
+
+    const day = await configured.day.limit(key);
+    if (!day.success) {
+      return {
+        success: false,
+        remaining: 0,
+        retryAfterSeconds: Math.max(
+          1,
+          Math.ceil((day.reset - Date.now()) / 1000)
+        ),
+      };
+    }
+
     return {
-      success: result.success,
-      remaining: result.remaining,
-      retryAfterSeconds: result.success
-        ? 0
-        : Math.max(1, Math.ceil((result.reset - Date.now()) / 1000)),
+      success: true,
+      remaining: Math.min(minute.remaining, day.remaining),
+      retryAfterSeconds: 0,
     };
   } catch (error) {
-    console.error("[rate-limit] upstash failed, falling back to memory:", error);
-    return checkMemoryLimit(key);
+    console.error("[rate-limit] Upstash request failed:", error);
+    return {
+      success: false,
+      remaining: 0,
+      retryAfterSeconds: 60,
+    };
   }
 }
 
-/** نسخه همگام قدیمی — برای سازگاری (فقط حافظه‌ای) */
-export function checkRateLimit(key: string): RateLimitResult {
-  return checkMemoryLimit(key);
-}
-
-/** استخراج IP از هدرهای استاندارد Vercel/Next.js */
+/** Vercel/Next.js proxy headers; the first forwarded address is the client IP. */
 export function getClientIp(request: Request): string {
   const forwardedFor = request.headers.get("x-forwarded-for");
   if (forwardedFor) {
