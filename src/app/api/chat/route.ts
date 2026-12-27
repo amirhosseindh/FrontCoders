@@ -95,12 +95,16 @@ export async function POST(request: Request) {
     return jsonError("خواندن درخواست ناموفق بود.", 400);
   }
 
-  let body: { messages?: unknown; turnstileToken?: unknown };
+  let parsedBody: unknown;
   try {
-    body = JSON.parse(rawBody) as typeof body;
+    parsedBody = JSON.parse(rawBody);
   } catch {
     return jsonError("بدنه درخواست معتبر نیست.", 400);
   }
+  if (!parsedBody || typeof parsedBody !== "object" || Array.isArray(parsedBody)) {
+    return jsonError("بدنه درخواست معتبر نیست.", 400);
+  }
+  const body = parsedBody as { messages?: unknown; turnstileToken?: unknown };
 
   const messages = parseMessages(body.messages);
   if (!messages) {
