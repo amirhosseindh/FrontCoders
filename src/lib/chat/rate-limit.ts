@@ -101,14 +101,13 @@ export async function checkRateLimitAsync(
 
 /** Vercel/Next.js proxy headers; the first forwarded address is the client IP. */
 export function getClientIp(request: Request): string {
-  const forwardedFor = request.headers.get("x-forwarded-for");
-  if (forwardedFor) {
-    const first = forwardedFor.split(",")[0]?.trim();
-    if (first) return first;
-  }
-  return (
+  const trustedProxyIp =
     request.headers.get("x-real-ip") ??
-    request.headers.get("cf-connecting-ip") ??
-    "unknown"
-  );
+    request.headers.get("cf-connecting-ip");
+  if (trustedProxyIp?.trim()) return trustedProxyIp.trim().slice(0, 64);
+
+  const forwardedFor = request.headers.get("x-forwarded-for");
+  const forwardedParts = forwardedFor?.split(",");
+  const lastForwarded = forwardedParts?.[forwardedParts.length - 1]?.trim();
+  return lastForwarded ? lastForwarded.slice(0, 64) : "unknown";
 }
