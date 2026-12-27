@@ -8,91 +8,131 @@ import {
 
 import { getChatModel } from "@/lib/chat/model";
 import { checkRateLimitAsync, getClientIp } from "@/lib/chat/rate-limit";
+import { verifyTurnstile } from "@/lib/chat/turnstile";
 import { SYSTEM_PROMPT } from "@/lib/chat/site-knowledge";
 
-// پاسخ‌های طولانی‌تر روی Vercel نیاز به زمان بیشتری دارند.
 export const maxDuration = 30;
 
-/** سقف تعداد پیام تاریخچه که به مدل فرستاده می‌شود (کنترل هزینه/سرعت) */
 const MAX_HISTORY_MESSAGES = 20;
-/** سقف طول هر پیام کاربر (کاراکتر) */
 const MAX_MESSAGE_CHARS = 4000;
-
-function extractText(message: UIMessage): string {
-  return message.parts
-    .filter((part) => part.type === "text")
-    .map((part) => part.text)
-    .join("\n")
-    .trim();
-}
+const MAX_TOTAL_CHARS = 12000;
+const MAX_BODY_BYTES = 64 * 1024;
 
 function jsonError(message: string, status: number, headers?: HeadersInit) {
   return Response.json({ error: message }, { status, headers });
 }
 
+function parseMessages(value: unknown): UIMessage[] | null {
+  if (!Array.isArray(value) || value.length === 0 || value.length > MAX_HISTORY_MESSAGES) {
+    return null;
+  }
+
+  const messages: UIMessage[] = [];
+  let totalChars = 0;
+
+  for (const item of value) {
+    if (
+      !item ||
+      typeof item !== "object" ||
+      !("role" in item) ||
+      !("parts" in item) ||
+      !("id" in item) ||
+      typeof item.id !== "string" ||
+      !["user", "assistant"].includes(String(item.role)) ||
+      !Array.isArray(item.parts) ||
+      item.parts.length === 0 ||
+      item.parts.length > 10
+    ) {
+      return null;
+    }
+
+    const textParts: { type: "text"; text: string }[] = [];
+    for (const part of item.parts) {
+      if (
+        !part ||
+        typeof part !== "object" ||
+        !("type" in part) ||
+        part.type !== "text" ||
+        !("text" in part) ||
+        typeof part.text !== "string"
+      ) {
+        return null;
+      }
+      const text = part.text.trim();
+      if (!text) continue;
+      totalChars += text.length;
+      if (text.length > MAX_MESSAGE_CHARS || totalChars > MAX_TOTAL_CHARS) {
+        return null;
+      }
+      textParts.push({ type: "text", text });
+    }
+
+    if (textParts.length === 0) return null;
+    messages.push({
+      id: item.id,
+      role: item.role as "user" | "assistant",
+      parts: textParts,
+    } as UIMessage);
+  }
+
+  if (messages[messages.length - 1]?.role !== "user") return null;
+  return messages;
+}
+
 export async function POST(request: Request) {
-  // ── ۰) خواندن بدنه ─────────────────────────────────────────────────
-  let body: { messages?: unknown };
+  const contentLength = Number(request.headers.get("content-length") ?? 0);
+  if (contentLength > MAX_BODY_BYTES) {
+    return jsonError("حجم درخواست بیش از حد مجاز است.", 413);
+  }
+
+  let rawBody: string;
   try {
-    body = (await request.json()) as { messages?: unknown };
+    rawBody = await request.text();
+    if (new TextEncoder().encode(rawBody).byteLength > MAX_BODY_BYTES) {
+      return jsonError("حجم درخواست بیش از حد مجاز است.", 413);
+    }
+  } catch {
+    return jsonError("خواندن درخواست ناموفق بود.", 400);
+  }
+
+  let body: { messages?: unknown; turnstileToken?: unknown };
+  try {
+    body = JSON.parse(rawBody) as typeof body;
   } catch {
     return jsonError("بدنه درخواست معتبر نیست.", 400);
   }
 
+  const messages = parseMessages(body.messages);
+  if (!messages) {
+    return jsonError(
+      "ساختار پیام‌ها معتبر نیست یا از محدودیت طول/تعداد عبور کرده است.",
+      400
+    );
+  }
+
   const ip = getClientIp(request);
 
-  // ── ۱) محدودیت درخواست (Upstash Redis) ─────────────────────────────
+  // Verify the human challenge before any request can reach the AI provider.
+  const token =
+    typeof body.turnstileToken === "string" ? body.turnstileToken : null;
+  if (!(await verifyTurnstile(token, ip))) {
+    return jsonError(
+      "تأیید امنیتی ناموفق بود. لطفاً دوباره تأیید کنید.",
+      403
+    );
+  }
+
   const limit = await checkRateLimitAsync(ip);
   if (!limit.success) {
     return jsonError(
-      "تعداد درخواست‌های شما زیاد است. لطفاً چند لحظه دیگر دوباره تلاش کنید.",
+      "محدودیت درخواست فعال است یا سرویس امنیتی موقتاً در دسترس نیست. لطفاً بعداً تلاش کنید.",
       429,
       { "Retry-After": String(limit.retryAfterSeconds) }
     );
   }
 
-  // ── ۲) اعتبارسنجی ورودی ─────────────────────────────────────────────
-  const rawMessages = body.messages;
-  if (!Array.isArray(rawMessages) || rawMessages.length === 0) {
-    return jsonError("پیام خالی ارسال شده است.", 400);
-  }
-
-  const messages = rawMessages
-    .filter(
-      (m): m is UIMessage =>
-        typeof m === "object" &&
-        m !== null &&
-        "role" in m &&
-        "parts" in m &&
-        Array.isArray((m as UIMessage).parts)
-    )
-    .map((m) => ({
-      ...m,
-      parts: m.parts.filter((part) => part.type === "text"),
-    }))
-    .filter((m) => extractText(m).length > 0)
-    .slice(-MAX_HISTORY_MESSAGES);
-
-  if (messages.length === 0) {
-    return jsonError("پیام خالی ارسال شده است.", 400);
-  }
-
-  const lastUserMessage = [...messages].reverse().find((m) => m.role === "user");
-  if (
-    lastUserMessage &&
-    extractText(lastUserMessage).length > MAX_MESSAGE_CHARS
-  ) {
-    return jsonError(
-      `پیام شما طولانی است (حداکثر ${MAX_MESSAGE_CHARS} کاراکتر). لطفاً کوتاه‌تر بنویسید.`,
-      400
-    );
-  }
-
-  // ── ۴) انتخاب مدل (Cloudflare Workers AI) ──────────────────────────
   const chatModel = getChatModel();
-
   if (!chatModel) {
-    // بدون کلید API هم رابط کاربری نباید کرش کند؛ یک پاسخ راهنما استریم می‌کنیم.
     const stream = createUIMessageStream<UIMessage>({
       execute: async ({ writer }) => {
         writer.write({ type: "start" });
@@ -112,7 +152,6 @@ export async function POST(request: Request) {
     return createUIMessageStreamResponse({ stream });
   }
 
-  // ── ۵) استریم پاسخ ──────────────────────────────────────────────────
   try {
     const result = streamText({
       model: chatModel.model,
