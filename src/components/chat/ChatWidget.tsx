@@ -192,7 +192,7 @@ export default function ChatWidget() {
     transport: new DefaultChatTransport<UIMessage>({
       api: "/api/chat",
       prepareSendMessagesRequest: ({ messages }) => ({
-        body: { messages, turnstileToken: turnstileTokenRef.current },
+        body: { messages: messages.slice(-20), turnstileToken: turnstileTokenRef.current },
       }),
     }),
   });
@@ -244,7 +244,7 @@ export default function ChatWidget() {
     const text = input.trim();
     if (!text || isLoading || (captchaRequired && !turnstileToken)) return;
     setInput("");
-    void sendMessage({ text });
+    void sendMessage({ text }, { body: { turnstileToken: turnstileTokenRef.current } });
     if (captchaRequired) resetTurnstile();
   };
 
