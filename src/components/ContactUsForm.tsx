@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import emailjs from "@emailjs/browser";
 
 import Faq from "./Faq";
+import TurnstileWidget from "./TurnstileWidget";
 
 interface ContactFormData {
   name: string;
@@ -33,6 +34,11 @@ export default function ContactUsForm() {
   const [formData, setFormData] = useState<ContactFormData>(INITIAL_FORM);
   const [status, setStatus] = useState<FormStatus>("");
   const [isSending, setIsSending] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaVersion, setCaptchaVersion] = useState(0);
+  const captchaRequired = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY) || process.env.NODE_ENV === "production";
+  const honeypotRef = useRef<HTMLInputElement>(null);
+  const formStartedAt = useRef(Date.now());
 
   const handleChange = (
     e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
@@ -48,6 +54,7 @@ export default function ContactUsForm() {
     if (!formData.subject.trim()) return "موضوع را وارد کنید";
     if (!formData.budget.trim()) return "بودجه را انتخاب کنید";
     if (!formData.message.trim()) return "توضیحات نمی‌تواند خالی باشد";
+    if (formData.name.length > 100 || formData.subject.length > 150 || formData.message.length > 3000) return "طول یکی از فیلدها بیش از حد مجاز است";
 
     return "";
   };
@@ -55,9 +62,16 @@ export default function ContactUsForm() {
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
+    if (honeypotRef.current?.value || Date.now() - formStartedAt.current < 2500) return;
+
     const error = validateForm();
     if (error) {
       setStatus({ type: "error", message: error });
+      return;
+    }
+
+    if (captchaRequired && !captchaToken) {
+      setStatus({ type: "error", message: "لطفاً ابتدا تأیید امنیتی را انجام دهید." });
       return;
     }
 
@@ -77,6 +91,19 @@ export default function ContactUsForm() {
     setIsSending(true);
 
     try {
+      if (captchaRequired) {
+        const verification = await fetch("/api/verify-turnstile", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token: captchaToken }),
+        });
+        if (!verification.ok) {
+          setCaptchaToken(null);
+          setCaptchaVersion((version) => version + 1);
+          throw new Error("Turnstile verification failed");
+        }
+      }
+
       await emailjs.send(
         serviceId,
         templateId,
@@ -100,26 +127,16 @@ export default function ContactUsForm() {
         message: "پیام شما با موفقیت ارسال شد!",
       });
       setFormData(INITIAL_FORM);
+      setCaptchaToken(null);
+      setCaptchaVersion((version) => version + 1);
+      formStartedAt.current = Date.now();
     } catch (err) {
-      // Show the real EmailJS error so the cause is obvious
-      // (wrong Service/Template/PublicKey, unverified service, domain restriction, quota, ...)
-      let detail = "ارسال پیام با خطا مواجه شد. دوباره امتحان کنید.";
-      if (err && typeof err === "object") {
-        const e = err as { text?: string; message?: string; status?: number };
-        const raw = e.text || e.message || "";
-        if (raw) {
-          detail =
-            "ارسال پیام ناموفق بود. لطفاً کنسول مرورگر (F12) را باز کنید؛ جزئیات خطای EmailJS همان‌جا چاپ شده است." +
-            (e.status ? ` (کد ${e.status})` : "") +
-            (raw ? `: ${raw}` : "");
-        }
-        console.error("EmailJS send failed:", err);
-      }
+      console.error("Contact form submission failed:", err);
       setStatus({
         type: "error",
-        message: detail,
+        message: "ارسال پیام ناموفق بود. لطفاً دوباره تلاش کنید.",
       });
-    } finally {
+    }    } finally {
       setIsSending(false);
     }
   };
@@ -135,6 +152,7 @@ export default function ContactUsForm() {
 
       <section className="bg-slate-100 rounded-lg p-6 dark:bg-slate-800">
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          <input ref={honeypotRef} type="text" name="company_website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
           <div>
             <label htmlFor="contact-name" className="block mb-1 text-sm font-medium">
               نام و نام خانوادگی
@@ -147,6 +165,7 @@ export default function ContactUsForm() {
               value={formData.name}
               onChange={handleChange}
               autoComplete="name"
+              maxLength={100}
             />
           </div>
 
@@ -163,6 +182,7 @@ export default function ContactUsForm() {
               onChange={handleChange}
               autoComplete="email"
               dir="ltr"
+              maxLength={254}
             />
           </div>
 
@@ -176,6 +196,7 @@ export default function ContactUsForm() {
               name="subject"
               className={inputClassName}
               value={formData.subject}
+              maxLength={150}
               onChange={handleChange}
             />
           </div>
@@ -208,9 +229,14 @@ export default function ContactUsForm() {
               name="message"
               className="w-full p-3 rounded-md border h-32 resize-none outline-none dark:bg-slate-900 dark:border-none"
               value={formData.message}
+              maxLength={3000}
               onChange={handleChange}
             />
           </div>
+
+          {captchaRequired && (
+            <TurnstileWidget key={captchaVersion} onToken={setCaptchaToken} />
+          )}
 
           {status && (
             <p
