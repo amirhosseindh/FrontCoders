@@ -8,7 +8,7 @@ import {
 
 import { getChatModel } from "@/lib/chat/model";
 import { checkRateLimitAsync, getClientIp } from "@/lib/chat/rate-limit";
-import { verifyTurnstile } from "@/lib/chat/turnstile";
+import { hasValidChatSession } from "@/lib/chat/session";
 import { SYSTEM_PROMPT } from "@/lib/chat/site-knowledge";
 
 export const maxDuration = 30;
@@ -125,7 +125,7 @@ export async function POST(request: Request) {
   if (!parsedBody || typeof parsedBody !== "object" || Array.isArray(parsedBody)) {
     return jsonError("بدنه درخواست معتبر نیست.", 400);
   }
-  const body = parsedBody as { messages?: unknown; turnstileToken?: unknown };
+  const body = parsedBody as { messages?: unknown };
 
   const messages = parseMessages(body.messages);
   if (!messages) {
@@ -146,12 +146,10 @@ export async function POST(request: Request) {
     );
   }
 
-  // Verify the human challenge before any request can reach the AI provider.
-  const token =
-    typeof body.turnstileToken === "string" ? body.turnstileToken : null;
-  if (!(await verifyTurnstile(token, ip))) {
+  // A short-lived, signed HttpOnly cookie is issued after the one-time Turnstile check.
+  if (!hasValidChatSession(request.headers.get("cookie"))) {
     return jsonError(
-      "تأیید امنیتی ناموفق بود. لطفاً دوباره تأیید کنید.",
+      "نشست امنیتی معتبر نیست یا منقضی شده است. لطفاً دوباره تأیید کنید.",
       403
     );
   }
