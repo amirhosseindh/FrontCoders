@@ -250,7 +250,7 @@ export default function ChatWidget() {
 
   const sendSuggestion = (text: string) => {
     if (isLoading || (captchaRequired && !turnstileToken)) return;
-    void sendMessage({ text });
+    void sendMessage({ text }, { body: { turnstileToken: turnstileTokenRef.current } });
     if (captchaRequired) resetTurnstile();
   };
 
@@ -392,7 +392,8 @@ export default function ChatWidget() {
                     key={suggestion}
                     type="button"
                     onClick={() => sendSuggestion(suggestion)}
-                    className="rounded-full border border-teal-600/40 bg-white px-3 py-1.5 text-sm text-teal-800 transition hover:bg-teal-700 hover:text-white focus:outline-none focus:ring-2 focus:ring-teal-600 dark:border-teal-500/50 dark:bg-slate-800 dark:text-teal-200 dark:hover:bg-teal-600"
+                    disabled={captchaRequired && !turnstileToken}
+                    className="rounded-full border border-teal-600/40 bg-white px-3 py-1.5 text-sm text-teal-800 transition hover:bg-teal-700 hover:text-white disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-teal-600 dark:border-teal-500/50 dark:bg-slate-800 dark:text-teal-200 dark:hover:bg-teal-600"
                   >
                     {suggestion}
                   </button>
