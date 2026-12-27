@@ -183,6 +183,8 @@ export default function ChatWidget() {
   const inputRef = useRef<HTMLInputElement>(null);
   const turnstileTokenRef = useRef<string | null>(null);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [chatSessionReady, setChatSessionReady] = useState(false);
+  const sessionPromiseRef = useRef<Promise<boolean> | null>(null);
   const [captchaVersion, setCaptchaVersion] = useState(0);
   const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
   const captchaRequired = Boolean(siteKey) || process.env.NODE_ENV === "production";
@@ -198,6 +200,38 @@ export default function ChatWidget() {
   });
 
   const isLoading = status === "submitted" || status === "streaming";
+  const securityReady = !captchaRequired || chatSessionReady || Boolean(turnstileToken);
+
+  const establishChatSession = async (): Promise<boolean> => {
+    if (!captchaRequired || chatSessionReady) return true;
+    if (sessionPromiseRef.current) return sessionPromiseRef.current;
+
+    const token = turnstileTokenRef.current;
+    if (!token) return false;
+
+    const pending = (async () => {
+      try {
+        const response = await fetch("/api/chat/session", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token }),
+          credentials: "same-origin",
+        });
+        if (!response.ok) throw new Error("Chat session verification failed");
+        setChatSessionReady(true);
+        resetTurnstile();
+        return true;
+      } catch {
+        resetTurnstile();
+        return false;
+      } finally {
+        sessionPromiseRef.current = null;
+      }
+    })();
+
+    sessionPromiseRef.current = pending;
+    return pending;
+  };
 
   // ذخیره تاریخچه در sessionStorage (فقط در همین نشست مرورگر؛ بدون دیتابیس)
   useEffect(() => {
@@ -239,19 +273,19 @@ export default function ChatWidget() {
     setCaptchaVersion((version) => version + 1);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const text = input.trim();
-    if (!text || isLoading || (captchaRequired && !turnstileToken)) return;
+    if (!text || isLoading || !securityReady) return;
+    if (!(await establishChatSession())) return;
     setInput("");
-    void sendMessage({ text }, { body: { turnstileToken: turnstileTokenRef.current } });
-    if (captchaRequired) resetTurnstile();
+    void sendMessage({ text });
   };
 
-  const sendSuggestion = (text: string) => {
-    if (isLoading || (captchaRequired && !turnstileToken)) return;
-    void sendMessage({ text }, { body: { turnstileToken: turnstileTokenRef.current } });
-    if (captchaRequired) resetTurnstile();
+  const sendSuggestion = async (text: string) => {
+    if (isLoading || !securityReady) return;
+    if (!(await establishChatSession())) return;
+    void sendMessage({ text });
   };
 
   const clearChat = () => {
@@ -392,7 +426,7 @@ export default function ChatWidget() {
                     key={suggestion}
                     type="button"
                     onClick={() => sendSuggestion(suggestion)}
-                    disabled={captchaRequired && !turnstileToken}
+                    disabled={!securityReady}
                     className="rounded-full border border-teal-600/40 bg-white px-3 py-1.5 text-sm text-teal-800 transition hover:bg-teal-700 hover:text-white disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-teal-600 dark:border-teal-500/50 dark:bg-slate-800 dark:text-teal-200 dark:hover:bg-teal-600"
                   >
                     {suggestion}
@@ -409,7 +443,7 @@ export default function ChatWidget() {
             onSubmit={handleSubmit}
             className="border-t border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900"
           >
-            {captchaRequired && (
+            {captchaRequired && !chatSessionReady && (
               <TurnstileWidget key={captchaVersion} onToken={updateTurnstileToken} />
             )}
             <section className="flex items-center gap-2">
@@ -436,7 +470,7 @@ export default function ChatWidget() {
               ) : (
                 <button
                   type="submit"
-                  disabled={!input.trim() || (captchaRequired && !turnstileToken)}
+                  disabled={!input.trim() || !securityReady}
                   aria-label="ارسال پیام"
                   title="ارسال"
                   className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-teal-700 text-white transition enabled:hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-teal-500 dark:bg-teal-600 dark:enabled:hover:bg-teal-500"
@@ -447,7 +481,7 @@ export default function ChatWidget() {
             </section>
             <p className="mt-2 text-center text-[11px] leading-5 text-slate-400 dark:text-slate-500">
               پاسخ‌ها با هوش مصنوعی تولید می‌شوند؛ برای سفارش قطعی از صفحه تماس با ما پیام بدهید.
-              {captchaRequired && !turnstileToken ? " ابتدا تأیید امنیتی را انجام دهید." : ""}
+              {!securityReady ? " ابتدا تأیید امنیتی را انجام دهید." : ""}
             </p>
           </form>
         </section>
