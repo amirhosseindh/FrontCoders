@@ -10,7 +10,7 @@ Built with **Next.js 15 (App Router)**, **React 19**, **TypeScript**, and **Tail
 - TypeScript (strict mode)
 - Tailwind CSS 3
 - Cloudflare Workers AI through a server-side API route
-- Cloudflare Turnstile for chatbot and contact-form abuse protection
+- Cloudflare Turnstile for contact-form abuse protection
 - Upstash Redis for distributed rate limiting
 - EmailJS for contact-form delivery
 - Vercel Analytics and Speed Insights
@@ -56,26 +56,26 @@ Fill in the values in `.env.local`. Never commit `.env.local` or real credential
 | `CLOUDFLARE_MODEL` | No | Optional model override |
 | `UPSTASH_REDIS_REST_URL` | Production | Upstash Redis REST URL |
 | `UPSTASH_REDIS_REST_TOKEN` | Production | Upstash Redis REST token |
-| `TURNSTILE_SECRET_KEY` | Production | Turnstile secret key (server only) |
-| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Production | Turnstile site key (public) |
+| `TURNSTILE_SECRET_KEY` | Contact form | Turnstile secret key (server only) |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Contact form | Turnstile site key (public) |
 | `NEXT_PUBLIC_EMAILJS_SERVICE_ID` | Contact form | EmailJS service ID |
 | `NEXT_PUBLIC_EMAILJS_TEMPLATE_ID` | Contact form | EmailJS template ID |
 | `NEXT_PUBLIC_EMAILJS_PUBLIC_KEY` | Contact form | EmailJS public key |
 
 The `.env.example` file contains empty placeholders only. The `NEXT_PUBLIC_*` values are intentionally public and must not contain secrets.
 
-### Cloudflare Turnstile
+### Cloudflare Turnstile (contact form only)
 
 1. Create a Turnstile widget in the Cloudflare dashboard.
 2. Add the production domain(s) and any local development hostname to the widget's allowed hostnames.
 3. Put the site key in `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and the secret in `TURNSTILE_SECRET_KEY`.
-4. Set both variables in Vercel for every environment where the challenge is enabled.
+4. Set both variables in Vercel for environments where contact-form protection is enabled.
 
-The server verifies each one-time token before it calls the AI provider. A missing or invalid token is rejected in production.
+The chatbot no longer uses Turnstile or a verification session. The contact form continues to use Turnstile.
 
 ### Upstash Redis
 
-Create a Redis database in Upstash and set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` in Vercel. The app allows 10 chat/contact-verification requests per minute and 100 per day per client IP. In production, requests are rejected if Redis is not configured or cannot be reached; there is deliberately no in-memory fallback because Vercel instances do not share memory.
+Create a Redis database in Upstash and set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` in Vercel. The chatbot allows 10 requests per minute and 100 per day per client IP. In production, requests are rejected if Redis is not configured or cannot be reached; there is deliberately no in-memory fallback because Vercel instances do not share memory.
 
 ### EmailJS
 
