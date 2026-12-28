@@ -8,7 +8,6 @@ import {
 
 import { getChatModel } from "@/lib/chat/model";
 import { checkRateLimitAsync, getClientIp } from "@/lib/chat/rate-limit";
-import { hasValidChatSession } from "@/lib/chat/session";
 import { SYSTEM_PROMPT } from "@/lib/chat/site-knowledge";
 
 export const maxDuration = 30;
@@ -143,14 +142,6 @@ export async function POST(request: Request) {
       "محدودیت درخواست فعال است یا سرویس امنیتی موقتاً در دسترس نیست. لطفاً بعداً تلاش کنید.",
       429,
       { "Retry-After": String(limit.retryAfterSeconds) }
-    );
-  }
-
-  // A short-lived, signed HttpOnly cookie is issued after the one-time Turnstile check.
-  if (!hasValidChatSession(request.headers.get("cookie"))) {
-    return jsonError(
-      "نشست امنیتی معتبر نیست یا منقضی شده است. لطفاً دوباره تأیید کنید.",
-      403
     );
   }
 
