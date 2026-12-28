@@ -93,7 +93,7 @@ function CloseIcon() {
 function SendIcon() {
   return (
     <svg
-      className="h-5 w-5 -scale-x-100"
+      className="h-5 w-5"
       aria-hidden="true"
       xmlns="http://www.w3.org/2000/svg"
       width="24"
@@ -106,7 +106,7 @@ function SendIcon() {
         strokeLinecap="round"
         strokeLinejoin="round"
         strokeWidth="2"
-        d="m12 19-7-7 7-7m7 7-7-7 7 7"
+        d="M12 19V5m-7 7 7-7 7 7"
       />
     </svg>
   );
