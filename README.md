@@ -1,29 +1,29 @@
 # FrontCoders
 
-وب‌سایت معرفی تیم FrontCoders و ارائه خدمات طراحی و توسعه وب.
+A website showcasing the FrontCoders team and its web design and development services.
 
-## قابلیت‌ها
+## Features
 
-- صفحه اصلی با معرفی تیم، خدمات، پروژه‌ها و تکنولوژی‌های مورد استفاده
-- معرفی خدمات طراحی سایت، طراحی رابط و تجربه کاربری (UI/UX)، سئو و طراحی لوگو
-- صفحه درباره ما و معرفی اعضای تیم
-- صفحه تماس با ما همراه با فرم ارسال درخواست و انتخاب بودجه
-- بخش سوالات متداول
-- چت‌بات هوش مصنوعی برای پاسخ‌گویی به سوالات عمومی و راهنمایی درباره خدمات سایت
-- پشتیبانی از زبان فارسی و چیدمان راست‌چین (RTL)
-- طراحی واکنش‌گرا برای موبایل، تبلت و دسکتاپ
-- پوسته روشن و تاریک
-- پس‌زمینه متحرک و نمایش پروژه‌ها و تکنولوژی‌ها
+- Homepage introducing the team, services, projects, and technologies
+- Website design and development, UI/UX design, SEO, and logo design services
+- About Us page introducing the team members
+- Contact Us page with a project inquiry form and budget selection
+- Frequently Asked Questions (FAQ) section
+- AI-powered chatbot for answering general questions and providing information about the website's services
+- Persian language support and right-to-left (RTL) layout
+- Responsive design for mobile, tablet, and desktop
+- Light and dark themes
+- Animated background and sections showcasing projects and technologies
 
-## تکنولوژی‌های استفاده‌شده
+## Built With
 
 - **Next.js 15** – App Router
 - **React 19**
 - **TypeScript**
 - **Tailwind CSS 3**
-- **Vercel AI SDK** – مدیریت گفتگو و پاسخ‌های چت‌بات
-- **Cloudflare Workers AI** – تولید پاسخ‌های هوش مصنوعی
-- **Upstash Redis** – محدودسازی تعداد درخواست‌های چت‌بات
-- **EmailJS** – ارسال پیام‌های فرم تماس
-- **Cloudflare Turnstile** – محافظت فرم تماس در برابر ارسال‌های خودکار
-- **Vercel Analytics** و **Speed Insights** – تحلیل بازدید و عملکرد سایت
+- **Vercel AI SDK** – Chatbot conversation handling and streaming responses
+- **Cloudflare Workers AI** – AI-powered response generation
+- **Upstash Redis** – Chatbot request rate limiting
+- **EmailJS** – Contact form email delivery
+- **Cloudflare Turnstile** – Contact form bot protection
+- **Vercel Analytics** and **Speed Insights** – Website analytics and performance monitoring
