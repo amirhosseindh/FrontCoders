@@ -5,7 +5,6 @@ import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
 
 import MessageMarkdown from "./MessageMarkdown";
-import { getRecaptchaToken } from "./recaptcha-client";
 
 /**
  * ویجت چت‌بات FrontCoders
@@ -179,11 +178,8 @@ export default function ChatWidget() {
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState("");
   const [hasOpenedOnce, setHasOpenedOnce] = useState(false);
-  const [isVerifyingCaptcha, setIsVerifyingCaptcha] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  // بعد از اولین اعتبارسنجی موفق سمت سرور (کوکی نشست)، reCAPTCHA دوباره اجرا نمی‌شود.
-  const captchaVerifiedRef = useRef(false);
   const { messages, sendMessage, status, error, stop, setMessages } = useChat({
     messages: loadStoredMessages(),
     transport: new DefaultChatTransport<UIMessage>({
@@ -191,29 +187,6 @@ export default function ChatWidget() {
       prepareSendMessagesRequest: ({ messages, body }) => ({
         body: { ...body, messages: messages.slice(-20) },
       }),
-      fetch: async (input, init) => {
-        const headers = new Headers(init?.headers);
-        if (!captchaVerifiedRef.current) {
-          setIsVerifyingCaptcha(true);
-          try {
-            const token = await getRecaptchaToken("chat");
-            if (token) headers.set("x-recaptcha-token", token);
-          } catch {
-            // نبود توکن را سرور تصمیم می‌گیرد؛ اینجا ارسال را قفل نمی‌کنیم.
-          } finally {
-            setIsVerifyingCaptcha(false);
-          }
-        }
-        const response = await fetch(input, {
-          ...init,
-          headers,
-          credentials: "same-origin",
-        });
-        if (response.headers.get("x-recaptcha-verified") === "1") {
-          captchaVerifiedRef.current = true;
-        }
-        return response;
-      },
     }),
   });
 
@@ -251,19 +224,18 @@ export default function ChatWidget() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const text = input.trim();
-    if (!text || isLoading || isVerifyingCaptcha) return;
+    if (!text || isLoading) return;
     setInput("");
     void sendMessage({ text });
   };
 
   const sendSuggestion = (text: string) => {
-    if (isLoading || isVerifyingCaptcha) return;
+    if (isLoading) return;
     void sendMessage({ text });
   };
 
   const clearChat = () => {
     if (isLoading) stop();
-    captchaVerifiedRef.current = false;
     setMessages([]);
     try {
       window.sessionStorage.removeItem(STORAGE_KEY);
@@ -440,26 +412,17 @@ export default function ChatWidget() {
               ) : (
                 <button
                   type="submit"
-                  disabled={!input.trim() || isVerifyingCaptcha}
+                  disabled={!input.trim()}
                   aria-label="ارسال پیام"
                   title="ارسال"
                   className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-teal-700 text-white transition enabled:hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-teal-500 dark:bg-teal-600 dark:enabled:hover:bg-teal-500"
                 >
-                  {isVerifyingCaptcha ? (
-                    <span
-                      className="h-5 w-5 animate-spin rounded-full border-2 border-white/40 border-t-white"
-                      aria-label="در حال تأیید امنیتی"
-                    />
-                  ) : (
-                    <SendIcon />
-                  )}
+                  <SendIcon />
                 </button>
               )}
             </section>
             <p className="mt-2 text-center text-[11px] leading-5 text-slate-400 dark:text-slate-500">
-              {isVerifyingCaptcha
-                ? "در حال تأیید امنیتی..."
-                : "پاسخ‌ها با هوش مصنوعی تولید می‌شوند؛ برای سفارش قطعی از صفحه تماس با ما پیام بدهید."}
+              پاسخ‌ها با هوش مصنوعی تولید می‌شوند؛ برای سفارش قطعی از صفحه تماس با ما پیام بدهید.
             </p>
           </form>
         </section>
