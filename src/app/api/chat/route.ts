@@ -8,6 +8,14 @@ import {
 
 import { getChatModel } from "@/lib/chat/model";
 import { checkRateLimitAsync, getClientIp } from "@/lib/chat/rate-limit";
+import {
+  buildVerifiedCookieHeader,
+  createVerifiedCookieValue,
+  isVerifiedCookieValid,
+  readCookie,
+  RECAPTCHA_COOKIE_NAME,
+  verifyRecaptcha,
+} from "@/lib/chat/recaptcha";
 import { SYSTEM_PROMPT } from "@/lib/chat/site-knowledge";
 
 export const maxDuration = 30;
@@ -145,6 +153,40 @@ export async function POST(request: Request) {
     );
   }
 
+  // ── reCAPTCHA v3: فقط اولین پیام هر نشست اعتبارسنجی می‌شود ──────────
+  // اگر کوکی نشست معتبر باشد، توکن تازه لازم نیست؛ وگرنه توکن هدر
+  // x-recaptcha-token سمت سرور اعتبارسنجی و در صورت موفقیت کوکی صادر می‌شود.
+  const verifiedCookieValue = readCookie(
+    request.headers.get("cookie"),
+    RECAPTCHA_COOKIE_NAME
+  );
+  const hasValidVerifiedCookie = isVerifiedCookieValid(verifiedCookieValue);
+  let newVerifiedCookie: string | null = null;
+
+  if (!hasValidVerifiedCookie) {
+    const recaptchaToken = request.headers.get("x-recaptcha-token");
+    const recaptchaValid = await verifyRecaptcha(recaptchaToken, ip);
+    if (!recaptchaValid) {
+      return jsonError(
+        "تأیید امنیتی ناموفق بود. لطفاً چند لحظه صبر کنید، صفحه را تازه‌سازی کنید و دوباره پیام بفرستید.",
+        403
+      );
+    }
+    newVerifiedCookie = createVerifiedCookieValue();
+  }
+
+  const withVerifiedCookie = (response: Response): Response => {
+    if (!newVerifiedCookie) return response;
+    const headers = new Headers(response.headers);
+    headers.set("Set-Cookie", buildVerifiedCookieHeader(newVerifiedCookie));
+    headers.set("x-recaptcha-verified", "1");
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    });
+  };
+
   const chatModel = getChatModel();
   if (!chatModel) {
     const stream = createUIMessageStream<UIMessage>({
@@ -163,7 +205,7 @@ export async function POST(request: Request) {
         writer.write({ type: "finish", finishReason: "stop" });
       },
     });
-    return createUIMessageStreamResponse({ stream });
+    return withVerifiedCookie(createUIMessageStreamResponse({ stream }));
   }
 
   try {
@@ -175,18 +217,22 @@ export async function POST(request: Request) {
       maxOutputTokens: 1024,
     });
 
-    return result.toUIMessageStreamResponse({
-      originalMessages: messages,
-      onError: (error) => {
-        console.error("[chat] stream error:", error);
-        return "در حال حاضر در ارتباط با سرویس هوش مصنوعی مشکلی پیش آمده است. لطفاً دوباره تلاش کنید یا از صفحه تماس با ما پیام بفرستید.";
-      },
-    });
+    return withVerifiedCookie(
+      result.toUIMessageStreamResponse({
+        originalMessages: messages,
+        onError: (error) => {
+          console.error("[chat] stream error:", error);
+          return "در حال حاضر در ارتباط با سرویس هوش مصنوعی مشکلی پیش آمده است. لطفاً دوباره تلاش کنید یا از صفحه تماس با ما پیام بفرستید.";
+        },
+      })
+    );
   } catch (error) {
     console.error("[chat] failed to start stream:", error);
-    return jsonError(
-      "در شروع گفتگو مشکلی پیش آمد. لطفاً چند لحظه دیگر دوباره تلاش کنید.",
-      500
+    return withVerifiedCookie(
+      jsonError(
+        "در شروع گفتگو مشکلی پیش آمد. لطفاً چند لحظه دیگر دوباره تلاش کنید.",
+        500
+      )
     );
   }
 }
