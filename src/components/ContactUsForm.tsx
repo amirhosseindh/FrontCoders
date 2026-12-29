@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import emailjs from "@emailjs/browser";
 
@@ -34,6 +34,13 @@ export default function ContactUsForm() {
   const [status, setStatus] = useState<FormStatus>("");
   const [isSending, setIsSending] = useState(false);
   const honeypotRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!status || status.type !== "success") return;
+
+    const timeout = window.setTimeout(() => setStatus(""), 2000);
+    return () => window.clearTimeout(timeout);
+  }, [status]);
   const formStartedAt = useRef(Date.now());
 
   const handleChange = (
