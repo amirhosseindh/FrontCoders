@@ -5,7 +5,6 @@ import type { ChangeEvent, FormEvent } from "react";
 import emailjs from "@emailjs/browser";
 
 import Faq from "./Faq";
-import TurnstileWidget from "./TurnstileWidget";
 
 interface ContactFormData {
   name: string;
@@ -34,9 +33,6 @@ export default function ContactUsForm() {
   const [formData, setFormData] = useState<ContactFormData>(INITIAL_FORM);
   const [status, setStatus] = useState<FormStatus>("");
   const [isSending, setIsSending] = useState(false);
-  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
-  const [captchaVersion, setCaptchaVersion] = useState(0);
-  const captchaRequired = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY) || process.env.NODE_ENV === "production";
   const honeypotRef = useRef<HTMLInputElement>(null);
   const formStartedAt = useRef(Date.now());
 
@@ -70,11 +66,6 @@ export default function ContactUsForm() {
       return;
     }
 
-    if (captchaRequired && !captchaToken) {
-      setStatus({ type: "error", message: "لطفاً ابتدا تأیید امنیتی را انجام دهید." });
-      return;
-    }
-
     const serviceId = process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID;
     const templateId = process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID;
     const publicKey = process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY;
@@ -91,19 +82,6 @@ export default function ContactUsForm() {
     setIsSending(true);
 
     try {
-      if (captchaRequired) {
-        const verification = await fetch("/api/verify-turnstile", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ token: captchaToken }),
-        });
-        if (!verification.ok) {
-          setCaptchaToken(null);
-          setCaptchaVersion((version) => version + 1);
-          throw new Error("Turnstile verification failed");
-        }
-      }
-
       await emailjs.send(
         serviceId,
         templateId,
@@ -127,12 +105,8 @@ export default function ContactUsForm() {
         message: "پیام شما با موفقیت ارسال شد!",
       });
       setFormData(INITIAL_FORM);
-      setCaptchaToken(null);
-      setCaptchaVersion((version) => version + 1);
       formStartedAt.current = Date.now();
     } catch (err) {
-      setCaptchaToken(null);
-      if (captchaRequired) setCaptchaVersion((version) => version + 1);
       console.error("Contact form submission failed:", err);
       setStatus({
         type: "error",
@@ -235,10 +209,6 @@ export default function ContactUsForm() {
               onChange={handleChange}
             />
           </div>
-
-          {captchaRequired && (
-            <TurnstileWidget key={captchaVersion} onToken={setCaptchaToken} />
-          )}
 
           {status && (
             <p
