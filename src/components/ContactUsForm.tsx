@@ -223,7 +223,7 @@ export default function ContactUsForm() {
           <button
             type="submit"
             disabled={isSending}
-            className="w-full bg-teal-700 text-white p-3 rounded-lg hover:bg-teal-800 transition disabled:opacity-60 dark:bg-slate-900 dark:hover:bg-slate-800/80"
+            className="w-full bg-teal-700 text-white p-3 rounded-lg hover:bg-teal-800 transition disabled:opacity-60"
           >
             {isSending ? "در حال ارسال..." : "ارسال فرم"}
           </button>
