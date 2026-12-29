@@ -25,5 +25,4 @@ A website showcasing the FrontCoders team and its web design and development ser
 - **Cloudflare Workers AI** – AI-powered response generation
 - **Upstash Redis** – Chatbot request rate limiting
 - **EmailJS** – Contact form email delivery
-- **Cloudflare Turnstile** – Contact form bot protection
 - **Vercel Analytics** and **Speed Insights** – Website analytics and performance monitoring
